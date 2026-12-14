@@ -1,5 +1,7 @@
 // 変換のページ（index.html）: リンクを読み込み → 形式と画質を選ぶ → 変換の進み具合を追う → ダウンロード。
 // 文はページの言語でサーバーが渡す（#words）。スクリプトが動かなくてもページは読める（変換だけできない）。
+// この端末に残すもの（localStorage）: 最後に選んだ形式と音質・画質（y2.choice）、最近作ったファイル（y2.made、
+// サーバーから消えるまで）。
 (function () {
   "use strict";
   var tool = document.getElementById("tool");
@@ -20,6 +22,8 @@
     download = $("download"),
     again = $("again");
   var canConvert = tool.dataset.can === "1";
+  var CHOICE = "y2.choice",
+    MADE = "y2.made";
   var current = null; // 読み込んだ動画の情報
   var polling = 0;
   var loading = false;
@@ -58,6 +62,32 @@
       i++;
     }
     return (i ? bytes.toFixed(bytes < 10 ? 1 : 0) : bytes) + " " + units[i];
+  }
+
+  // "1:02:03"・"2:03"・"123" → 秒。空は null、読めなければ NaN。
+  function seconds(text) {
+    text = (text || "").trim();
+    if (!text) return null;
+    if (!/^\d+(:\d{1,2}){0,2}(\.\d+)?$/.test(text)) return NaN;
+    return text.split(":").reduce(function (total, part) {
+      return total * 60 + Number(part);
+    }, 0);
+  }
+
+  function kept(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key) || "null");
+    } catch {
+      return null;
+    }
+  }
+
+  function keep(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // 保存できない（プライベートモードなど）: 覚えないだけ
+    }
   }
 
   // JSON を送り、答えの JSON を返す。失敗は {error, message} を投げる。
@@ -138,7 +168,14 @@
     var thumb = $("thumb");
     thumb.hidden = !info.thumbnail;
     if (info.thumbnail) thumb.src = info.thumbnail;
+    var big = $("thumb-link");
+    big.hidden = !info.thumbnail;
+    if (info.thumbnail) big.href = "https://i.ytimg.com/vi/" + encodeURIComponent(info.id) + "/maxresdefault.jpg";
     video.hidden = false;
+    $("cut-start").value = "";
+    $("cut-end").value = "";
+    $("cut-end").placeholder = info.duration ? clock(info.duration) : "";
+    $("cut").open = false;
 
     var source = $("source");
     source.hidden = !info.best_audio_kbps;
@@ -152,10 +189,12 @@
     var box = $("heights");
     box.textContent = "";
     var top = heights.length ? heights[0] : limit;
-    chip(box, "", words.best + (top ? " (" + top + "p)" : ""), true);
+    chip(box, "", words.best + (top ? " (" + top + "p)" : ""), true, top);
     heights.slice(1).forEach(function (h) {
-      if ([2160, 1440, 1080, 720, 480, 360, 240, 144, 4320].indexOf(h) >= 0) chip(box, String(h), h + "p", false);
+      if ([2160, 1440, 1080, 720, 480, 360, 240, 144, 4320].indexOf(h) >= 0) chip(box, String(h), h + "p", false, h);
     });
+    remember();
+    sizes();
 
     var button = choose.querySelector("button[type=submit]");
     var note = $("load-note");
@@ -171,17 +210,92 @@
     sync();
   }
 
-  function chip(box, value, label, checked) {
+  function chip(box, value, label, checked, height) {
     var item = document.createElement("label");
     var radio = document.createElement("input");
     radio.type = "radio";
     radio.name = "height";
     radio.value = value;
     radio.checked = checked;
+    radio.dataset.height = height || "";
     var span = document.createElement("span");
-    span.textContent = label;
+    var name = document.createElement("b");
+    name.textContent = label;
+    span.append(name, document.createElement("small"));
     item.append(radio, span);
     box.append(item);
+  }
+
+  // 切り出す長さ（秒）。切り出さないなら動画の長さ。
+  function length() {
+    var start = seconds($("cut-start").value),
+      end = seconds($("cut-end").value);
+    var whole = current && current.duration;
+    if (start == null && end == null) return whole || null;
+    start = start || 0;
+    end = end == null ? whole : end;
+    return end > start ? end - start : null;
+  }
+
+  // 選べるものの横に大きさの目安（切り出すなら、その長さの分）。上限を超えるものは選べない。
+  function sizes() {
+    if (!current) return;
+    var span = length();
+    var part = span && current.duration ? Math.min(1, span / current.duration) : 1;
+    var limit = current.limits && current.limits.bytes;
+    var about = function (bytes) {
+      return bytes ? say("about", { size: size(bytes) }) : "";
+    };
+    choose.querySelectorAll("input[name=bitrate]").forEach(function (radio) {
+      radio.nextElementSibling.lastChild.textContent = span ? about(span * Number(radio.value) * 125) : "";
+    });
+    choose.querySelectorAll("input[name=height]").forEach(function (radio) {
+      var bytes = (current.sizes || {})[radio.dataset.height];
+      bytes = bytes ? bytes * part : 0;
+      var over = !!(limit && bytes > limit);
+      radio.nextElementSibling.lastChild.textContent = over ? say("over_limit", { size: size(limit) }) : about(bytes);
+      radio.disabled = over;
+      radio.parentNode.classList.toggle("over", over);
+    });
+    var checked = choose.querySelector("input[name=height]:checked");
+    if (checked && checked.disabled) {
+      var free = choose.querySelector("input[name=height]:not(:disabled)");
+      if (free) free.checked = true;
+    }
+    $("m4a-size").textContent = current.audio_bytes ? about(current.audio_bytes * part) : "";
+  }
+
+  // 前に選んだ形式・音質・画質（その動画に無ければ「最高」のまま）
+  function remember() {
+    var choice = kept(CHOICE);
+    if (!choice) return;
+    var form = choose.elements;
+    [
+      ["format", choice.format],
+      ["bitrate", String(choice.bitrate)],
+      ["height", choice.height],
+    ].forEach(function (pair) {
+      var found = choose.querySelector("input[name=" + pair[0] + '][value="' + CSS.escape(pair[1] || "") + '"]');
+      if (found) found.checked = true;
+    });
+    form.compat.checked = !!choice.compat;
+  }
+
+  // 切り出しの欄の下の文: 何秒を切り出すか、入れ方が違えばそう言う。違うときは "bad" を返す。
+  function cutNote() {
+    var note = $("cut-note");
+    if (!note.dataset.text) note.dataset.text = note.textContent;
+    var start = seconds($("cut-start").value),
+      end = seconds($("cut-end").value);
+    var bad = false,
+      text = note.dataset.text;
+    if (start != null || end != null) {
+      bad = Number.isNaN(start) || Number.isNaN(end) || length() == null;
+      text = bad ? say("bad_range") : say("range_note", { length: clock(length()) }) + " · " + text;
+    }
+    note.textContent = text;
+    note.classList.toggle("error", bad);
+    return bad ? "bad" : "";
   }
 
   function sync() {
@@ -189,6 +303,8 @@
     choose.querySelectorAll(".option").forEach(function (box) {
       box.hidden = box.dataset.for !== kind;
     });
+    cutNote();
+    sizes();
   }
 
   // --- 変換 -------------------------------------------------------------------
@@ -204,6 +320,14 @@
       max_height: height ? Number(height) : null,
       compat: form.compat.checked,
     };
+    keep(CHOICE, { format: body.format, bitrate: body.bitrate, height: height, compat: body.compat });
+    var start = seconds($("cut-start").value),
+      end = seconds($("cut-end").value);
+    if (start != null || end != null) {
+      if (cutNote()) return $("cut-start").focus();
+      body.start = start || 0;
+      body.end = end == null ? current.duration : end;
+    }
     var button = choose.querySelector("button[type=submit]");
     button.disabled = true;
     show("");
@@ -272,6 +396,44 @@
     $("expires").textContent = s.expires_in != null ? say("expires", { minutes: Math.ceil(s.expires_in / 60) }) : "";
     ready.hidden = false;
     download.focus();
+    var list = (kept(MADE) || []).filter(function (item) {
+      return item.id !== id;
+    });
+    list.unshift({
+      id: id,
+      name: s.filename || (current && current.title) || "",
+      size: s.size || null,
+      until: Date.now() + (s.expires_in || 0) * 1000,
+    });
+    keep(MADE, list.slice(0, 5));
+    made();
+  }
+
+  // この端末で最近作ったもの（サーバーから消えるまで、5 件まで）
+  function made() {
+    var now = Date.now();
+    var list = (kept(MADE) || []).filter(function (item) {
+      return item && item.until > now && /^[0-9a-f]{32}$/.test(item.id);
+    });
+    keep(MADE, list);
+    var box = $("made"),
+      ul = $("made-list");
+    ul.textContent = "";
+    list.forEach(function (item) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = tool.dataset.jobs + item.id + "/file";
+      a.setAttribute("download", "");
+      a.textContent = item.name;
+      var note = document.createElement("span");
+      note.className = "hint";
+      note.textContent =
+        (item.size ? size(item.size) + " · " : "") + say("expires", { minutes: Math.ceil((item.until - now) / 60000) });
+      li.append(a, " ", note);
+      ul.append(li);
+    });
+    $("made-title").textContent = say("recent_title");
+    box.hidden = !list.length;
   }
 
   // --- つなぐ -----------------------------------------------------------------
@@ -287,6 +449,27 @@
     }, 0);
   });
   choose.addEventListener("change", sync);
+  choose.addEventListener("input", function (event) {
+    if (event.target.name === "start" || event.target.name === "end") sync();
+  });
+  // スマホでは長押しより早い「貼り付け」（読めるブラウザーだけに出す）
+  var paste = $("paste");
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    paste.hidden = false;
+    paste.addEventListener("click", function () {
+      navigator.clipboard
+        .readText()
+        .then(function (text) {
+          input.value = (text || "").trim();
+          if (input.value) fetchInfo();
+        })
+        .catch(function () {
+          show(say("paste_failed"), "error");
+          input.focus();
+        });
+    });
+  }
+  made();
   choose.addEventListener("submit", function (event) {
     event.preventDefault();
     start();

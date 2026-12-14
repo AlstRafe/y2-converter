@@ -50,6 +50,9 @@ class MediaServer:
                 "-c:a",
                 "aac",
                 "-shortest",
+                # 索引を先頭に: この HTTP は Range に答えないので、切り出し（ffmpeg が読む）は頭から順に読む
+                "-movflags",
+                "+faststart",
                 str(root / "sample.mp4"),
             ],
             check=True,

@@ -2,8 +2,11 @@
 
     GET  /                          変換のページ（``?url=`` で最初から読み込む。サイト一覧のカードの欄から来る）
     GET  /changes                   リリースノート
-    POST /api/info      {url}                                   -> 題名・サムネイル・長さ・選べる画質
-    POST /api/convert   {url, format, bitrate, max_height, compat} -> {"id": …}
+    GET  /watch?v=… /shorts/… /live/… /embed/… /<動画 ID>
+                                    YouTube のアドレスの「www.youtube.com」をこのサイトに置き換えて来たとき → /?url=
+    GET  /manifest.webmanifest      ホーム画面に追加したとき用。スマホの「共有」から ``/?text=…`` で開ける
+    POST /api/info      {url}                                   -> 題名・サムネイル・長さ・選べる画質・大きさの目安
+    POST /api/convert   {url, format, bitrate, max_height, compat, start, end} -> {"id": …}
     GET  /api/jobs/<id>                                         -> 進み具合（順番待ち・%・残り時間）
     GET  /api/jobs/<id>/file                                    -> できたファイル
 
@@ -25,6 +28,7 @@ from pathlib import Path
 
 from flask import Flask, Response, abort, g, jsonify, redirect, render_template, request, send_file, url_for
 from werkzeug.exceptions import HTTPException
+from werkzeug.routing import BaseConverter
 
 from y2conv import NAME, PACKAGE, ROOT, changes, core, i18n, jobs, phrases, theme
 from y2conv.texts import ERRORS
@@ -65,6 +69,12 @@ URL_CHARACTERS = 2000
 RECENT = 3
 
 
+class VideoIdConverter(BaseConverter):
+    """``/<video:id>``: YouTube の動画 ID（11 文字）だけ。"""
+
+    regex = r"[A-Za-z0-9_-]{11}"
+
+
 def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | None = None) -> Flask:
     app = Flask(__name__, static_folder=str(PACKAGE / "static"), template_folder=str(PACKAGE / "templates"))
     app.config.update(
@@ -73,6 +83,7 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
         JSON_AS_ASCII=False,
     )
     app.json.ensure_ascii = False
+    app.url_map.converters["video"] = VideoIdConverter
     queue = runner or jobs.Jobs(work or jobs.default_work())
     app.extensions["y2conv.jobs"] = queue
     zipped: dict = {}
@@ -132,6 +143,12 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
                     "best": "最高",
                     "source_kbps": "元の音声は約 {kbps} kbps です。320 kbps にしても元より良くはなりませんが、変換で失うものがいちばん少なくなります。",
                     "busy": "今 {n} 件が変換中か順番待ちです",
+                    "about": "約 {size}",
+                    "over_limit": "このサーバーの上限（{size}）を超えます",
+                    "bad_range": "終わりは始まりより後にしてください",
+                    "range_note": "{length} を切り出します",
+                    "recent_title": "この端末で最近作ったもの",
+                    "paste_failed": "貼り付けを読めませんでした。欄に長押しで貼ってください。",
                 }.items()
             }
         )
@@ -143,9 +160,59 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
             visitor_limits=jobs.VISITOR,
             minutes=(jobs.VISITOR.seconds or 0) // 60,
             words=json.dumps(words, ensure_ascii=False).replace("</", "<\\/"),
-            start_url=(request.args.get("url") or "")[:URL_CHARACTERS],
+            start_url=start_url(),
+            shortcut_host=request.host + request.script_root,
             recent=[(line, changes.text(line, lang), changes.KIND_NAMES[line["kind"]][lang]) for line in lines],
         )
+
+    # 「www.youtube.com」をこのサイトに置き換えたアドレス（…/y2/watch?v=…）。読み込んだ状態のページへ
+    @app.get("/watch")
+    def watch():
+        found = core.video_id_of("https://www.youtube.com/watch?" + request.query_string.decode("latin-1"))
+        return to_top(found)
+
+    @app.get("/shorts/<video:video_id>")
+    @app.get("/live/<video:video_id>")
+    @app.get("/embed/<video:video_id>")
+    @app.get("/<video:video_id>")
+    def by_id(video_id: str):
+        return to_top(video_id)
+
+    def to_top(video_id: str):
+        if not video_id:
+            return redirect(url_for("top"), 302)
+        return redirect(url_for("top", url=f"https://www.youtube.com/watch?v={video_id}"), 302)
+
+    @app.get("/manifest.webmanifest")
+    def manifest():
+        lang = g.lang
+        top_url = url_for("top")
+        body = {
+            "name": NAME,
+            "short_name": "Y2",
+            "description": i18n.text(lang, "YouTube を MP3・MP4 に"),
+            "lang": lang,
+            "start_url": top_url,
+            "scope": top_url,
+            "display": "standalone",
+            "background_color": "#fbfbfa",
+            "theme_color": "#fbfbfa",
+            "icons": [
+                {"src": asset("icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+                {"src": asset("icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+                {"src": asset("favicon.svg"), "sizes": "any", "type": "image/svg+xml"},
+            ],
+            # スマホの YouTube アプリの「共有」→ Y2 Converter（題名と URL が text に入る）
+            "share_target": {
+                "action": top_url,
+                "method": "GET",
+                "params": {"title": "title", "text": "text", "url": "url"},
+            },
+        }
+        response = jsonify(body)
+        response.mimetype = "application/manifest+json"
+        response.headers["Cache-Control"] = "public, max-age=3600"
+        return response
 
     @app.get("/changes")
     def changes_page():
@@ -185,12 +252,17 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
         kind = body.get("format", "mp3")
         bitrate = body.get("bitrate", 320)
         height = body.get("max_height")
-        if kind not in ("mp3", "mp4") or bitrate not in core.MP3_BITRATES:
+        if kind not in core.KINDS or bitrate not in core.MP3_BITRATES:
             return failure("bad_option", 400)
         if height is not None and height not in core.MP4_HEIGHTS:
             return failure("bad_option", 400)
-        options = {"bitrate": bitrate}
-        if kind == "mp4":
+        section = _section(body)
+        if section is False:
+            return failure("bad_option", 400)
+        options: dict = {"section": section} if section else {}
+        if kind == "mp3":
+            options["bitrate"] = bitrate
+        elif kind == "mp4":
             options.update(max_height=height, compat=body.get("compat") is True)
         try:
             job = queue.start(url, kind, client(), jobs.OWNER if is_owner() else jobs.VISITOR, **options)
@@ -216,8 +288,9 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
         job = queue.get(job_id)
         if job is None or job.status != "done" or job.file is None or not job.file.exists():
             return failure("gone", 404)
-        kind = "audio/mpeg" if job.kind == "mp3" else "video/mp4"
-        response = send_file(job.file, mimetype=kind, as_attachment=True, download_name=job.file.name, max_age=0)
+        response = send_file(
+            job.file, mimetype=core.KINDS[job.kind], as_attachment=True, download_name=job.file.name, max_age=0
+        )
         response.headers["Cache-Control"] = "private, no-store"
         return response
 
@@ -237,8 +310,8 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
         if request.headers.get("Sec-Fetch-Site", "") == "cross-site":
             abort(403)
         url = _body().get("url")
-        url = url.strip() if isinstance(url, str) else ""
-        if not url or len(url) > URL_CHARACTERS or not core.is_youtube_url(url):
+        url = core.normalize_url(url[:URL_CHARACTERS]) if isinstance(url, str) else ""
+        if not url:
             abort(failure("bad_url", 400))
         return url
 
@@ -268,6 +341,26 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
 
 
 # --- 補助 -------------------------------------------------------------------
+
+
+def start_url() -> str:
+    """最初から読み込むアドレス: ``?url=``（サイト一覧のカード）か、スマホの「共有」から来た ``?text=``・``?url=``。"""
+    for name in ("url", "text"):
+        found = core.normalize_url((request.args.get(name) or "")[:URL_CHARACTERS])
+        if found:
+            return found
+    return (request.args.get("url") or "")[:URL_CHARACTERS]
+
+
+def _section(body: dict):
+    """``start``・``end``（秒）。両方無ければ None（全部）、正しくなければ False。"""
+    start, end = body.get("start"), body.get("end")
+    if start is None and end is None:
+        return None
+    numbers = all(isinstance(value, int | float) and not isinstance(value, bool) for value in (start, end))
+    if not numbers or not (0 <= start < end <= 24 * 3600):
+        return False
+    return (float(start), float(end))
 
 
 def is_owner() -> bool:

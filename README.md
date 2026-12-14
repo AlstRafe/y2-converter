@@ -1,6 +1,6 @@
 # Y2 Converter
 
-YouTube のリンクから **高品質な MP3 / MP4** を作るツール。Web のページ（サイト一覧の `/y2`、または自分の PC で `y2conv serve`）とコマンドラインがある。エンジンは [yt-dlp](https://github.com/yt-dlp/yt-dlp)、変換・結合は [ffmpeg](https://ffmpeg.org/)。
+YouTube のリンクから **高品質な MP3 / M4A / MP4** を作るツール。Web のページ（サイト一覧の `/y2`、または自分の PC で `y2conv serve`）とコマンドラインがある。エンジンは [yt-dlp](https://github.com/yt-dlp/yt-dlp)、変換・結合は [ffmpeg](https://ffmpeg.org/)。
 
 自分の動画か、権利者が許可した動画だけに使うこと。YouTube の利用規約は許可のないダウンロードを認めていない（ページにも常に出している）。
 
@@ -9,6 +9,7 @@ YouTube のリンクから **高品質な MP3 / MP4** を作るツール。Web �
 | 形式             | 中身                                                                                                                                                |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | MP3              | YouTube の最高音質の音声を取り、ffmpeg（LAME）で 320 kbps（256 / 192 / 128 も可）に。題名・投稿者・チャプターとサムネイル（カバー画像）を埋め込む。 |
+| M4A              | YouTube の音声（AAC）を再エンコードせずに取り出す。音質は元のまま、CPU もほとんど使わない。                                                         |
 | MP4              | 最高解像度の映像（4K / 8K / 60 fps / HDR も）と最高音質の音声を、再エンコードせずに 1 つの .mp4 に。画質は落ちない。高さの上限も選べる。            |
 | MP4 互換性を優先 | H.264 + AAC を選ぶ。iPhone / QuickTime / 古いテレビでもそのまま再生できる。YouTube の H.264 は 1080p まで。                                         |
 
@@ -34,7 +35,13 @@ y2conv "https://youtu.be/..." -b 256                    # MP3 256 kbps
 y2conv "https://youtu.be/..." -f mp4                    # MP4 最高画質
 y2conv "https://youtu.be/..." -f mp4 -r 1080 --compat   # MP4 1080p、H.264 + AAC
 y2conv "https://youtu.be/..." -f mp4 -o ~/Downloads
+y2conv "https://youtu.be/..." -f m4a                    # 元の音声のまま
+y2conv "https://youtu.be/..." --from 1:30 --to 2:45     # 一部だけ（どの形式でも）
 ```
+
+Web のページでは、どの形式でも「一部だけ切り出す」・大きさの目安・貼り付けボタンが使える。YouTube のアドレスの `www.youtube.com` を
+`<このサイト>/y2` に書き換えると読み込んだ状態で開く（`/watch?v=`・`/shorts/`・`/live/`・`/embed/`・`/<動画 ID>`）。
+ホーム画面に追加すると、Android の YouTube アプリの「共有」から開ける（`manifest.webmanifest` の `share_target`）。
 
 YouTube の仕様が変わって動かなくなったら `pip install -U "yt-dlp[default,deno]"`。
 

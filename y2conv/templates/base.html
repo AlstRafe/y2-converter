@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0f0f10" media="(prefers-color-scheme: dark)">
 <script>{{ theme_script|safe }}</script>
 <title>{% block title %}{{ site_name }}{% endblock %}</title>
-<meta name="description" content="{% block description %}{{ t('YouTube の動画のリンクから、MP3（最大 320 kbps）か MP4（元の画質のまま、最大 8K）を作ります。') }}{% endblock %}">
+<meta name="description" content="{% block description %}{{ t('YouTube の動画のリンクから、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。') }}{% endblock %}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{ self.title() }}">
 <meta property="og:description" content="{{ self.description() }}">
@@ -21,6 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+<link rel="manifest" href="{{ url_for('manifest') }}">
 <link rel="stylesheet" href="{{ asset('css/site.css') }}">
 <script src="{{ asset('js/app.js') }}" defer></script>
 </head>

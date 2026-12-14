@@ -2,8 +2,11 @@
 
 - MP3: いちばん良い音声を取り出し、ffmpeg（LAME）で固定ビットレート（既定 320 kbps）に。題名・投稿者・
   チャプターとサムネイル（カバー画像）を埋め込む。
+- M4A: YouTube の音声（AAC）を再エンコードせずに取り出す。音質は元のまま、CPU もほとんど使わない。
 - MP4: 指定の高さまででいちばん良い映像と音声を取り、ffmpeg で再エンコードせずに .mp4 にまとめる。
   ``compat`` は H.264 + AAC を選ぶ（QuickTime や古いテレビでもそのまま再生できる。YouTube では 1080p まで）。
+
+どれも ``section``（開始・終了の秒）で一部だけを切り出せる（MP4 はキーフレームで切るので数秒ずれることがある）。
 
 失敗は ``ConvertError``（``code`` は画面の言語で出す文の種類、texts.py の ERRORS）。
 """
@@ -17,7 +20,7 @@ import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 
 import yt_dlp
 
@@ -25,6 +28,8 @@ log = logging.getLogger("y2conv")
 
 MP3_BITRATES = (320, 256, 192, 128)
 MP4_HEIGHTS = (4320, 2160, 1440, 1080, 720, 480, 360, 240, 144)
+#: 作れる形式と、ダウンロードのときの MIME。
+KINDS = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "mp4": "video/mp4"}
 
 _YT_HOSTS = {
     "youtube.com",
@@ -60,6 +65,43 @@ class ConvertError(Exception):
         self.detail = detail
 
 
+#: 共有の文（「… https://youtu.be/xxx」）の中のアドレス。
+_LINK = re.compile(
+    r"(?<![\w./@-])(?:https?://)?(?:[a-z0-9-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be)/\S*", re.IGNORECASE
+)
+
+
+def normalize_url(text: str) -> str:
+    """貼られた文から YouTube のアドレスを取り出す。``https://`` の無いものや、動画 ID だけ（11 文字）も受け付ける。
+    見つからなければ空の文字列。"""
+    text = (text or "").strip()
+    if VIDEO_ID.fullmatch(text):
+        return "https://www.youtube.com/watch?" + urlencode({"v": text})
+    found = _LINK.search(text)
+    if not found:
+        return ""
+    url = found.group(0).rstrip(".,;:!?)]}>\"'」』）")
+    if not re.match(r"https?://", url, re.IGNORECASE):
+        url = "https://" + url
+    return url if is_youtube_url(url) else ""
+
+
+def video_id_of(url: str) -> str:
+    """アドレスの中の動画 ID（watch?v=・youtu.be/・shorts/・live/・embed/）。無ければ空。"""
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return ""
+    found = (parse_qs(parsed.query).get("v") or [""])[0]
+    if not found:
+        parts = [part for part in parsed.path.split("/") if part]
+        if (parsed.hostname or "").endswith("youtu.be") and parts:
+            found = parts[0]
+        elif len(parts) >= 2 and parts[0] in ("shorts", "live", "embed", "v"):
+            found = parts[1]
+    return found if VIDEO_ID.fullmatch(found) else ""
+
+
 def is_youtube_url(url: str) -> bool:
     try:
         parsed = urlparse(url.strip())
@@ -90,6 +132,10 @@ class VideoInfo:
     is_live: bool = False
     heights: list[int] = field(default_factory=list)
     best_audio_kbps: int | None = None
+    #: 画質ごとの MP4 の大きさの目安（バイト、映像 + 音声）。高さ → バイト。
+    sizes: dict[int, int] = field(default_factory=dict)
+    #: 元の音声（M4A）の大きさの目安（バイト）。
+    audio_bytes: int | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -102,6 +148,8 @@ class VideoInfo:
             "heights": self.heights,
             "best_audio_kbps": self.best_audio_kbps,
             "mp3_bitrates": list(MP3_BITRATES),
+            "sizes": {str(height): size for height, size in self.sizes.items()},
+            "audio_bytes": self.audio_bytes,
         }
 
 
@@ -166,17 +214,54 @@ def fetch_info(url: str) -> VideoInfo:
         reverse=True,
     )
     abrs = [f.get("abr") for f in formats if f.get("acodec") not in (None, "none") and f.get("abr")]
+    duration = int(info["duration"]) if info.get("duration") else None
+    audio_bytes, sizes = estimate_sizes(formats, duration)
     video_id = str(info.get("id") or "")
     return VideoInfo(
         id=video_id,
         title=str(info.get("title") or "untitled"),
         uploader=info.get("uploader") or info.get("channel"),
-        duration=int(info["duration"]) if info.get("duration") else None,
+        duration=duration,
         thumbnail=thumbnail_for(video_id, info.get("thumbnail")),
         is_live=bool(info.get("is_live")),
         heights=heights,
         best_audio_kbps=int(max(abrs)) if abrs else None,
+        sizes=sizes,
+        audio_bytes=audio_bytes,
     )
+
+
+def _bytes(f: dict, duration: int | None) -> int | None:
+    """1 つの形式の大きさ。分かっていなければビットレート × 長さから。"""
+    found = f.get("filesize") or f.get("filesize_approx")
+    if not found and f.get("tbr") and duration:
+        found = f["tbr"] * 125 * duration  # kbps → バイト/秒
+    return int(found) if found else None
+
+
+def estimate_sizes(formats: list[dict], duration: int | None) -> tuple[int | None, dict[int, int]]:
+    """(元の音声 M4A の大きさ, 高さごとの MP4 の大きさ)。MP4 はその高さでいちばん大きい映像 + 音声（多めの目安）。"""
+    audio = [
+        size
+        for f in formats
+        if f.get("acodec") not in (None, "none")
+        and f.get("vcodec") in (None, "none")
+        and f.get("ext") == "m4a"
+        and (size := _bytes(f, duration))
+    ]
+    audio_bytes = max(audio) if audio else None
+    sizes: dict[int, int] = {}
+    for f in formats:
+        height = f.get("height")
+        if not height or f.get("vcodec") in (None, "none"):
+            continue
+        size = _bytes(f, duration)
+        if not size:
+            continue
+        if f.get("acodec") in (None, "none"):
+            size += audio_bytes or 0
+        sizes[int(height)] = max(sizes.get(int(height), 0), size)
+    return audio_bytes, dict(sorted(sizes.items(), reverse=True))
 
 
 def build_opts(
@@ -189,16 +274,23 @@ def build_opts(
     embed_thumbnail: bool = True,
     max_seconds: int | None = None,
     max_bytes: int | None = None,
+    section: tuple[float, float] | None = None,
 ) -> dict:
-    """MP3 か MP4 の仕事の yt-dlp の設定。``max_seconds``・``max_bytes``: 公開のサーバーでの上限（無ければ無制限）。"""
+    """MP3・M4A・MP4 の仕事の yt-dlp の設定。``max_seconds``・``max_bytes``: 公開のサーバーでの上限（無ければ無制限）。
+    ``section``: 切り出す範囲（秒）。上限の長さは、切り出すならその長さで見る（呼ぶ側が確かめる）。"""
     opts = _base_opts()
     opts["outtmpl"] = {"default": str(outdir / "%(title).150B [%(id)s].%(ext)s")}
     opts["windowsfilenames"] = True
     # 生放送は終わらないので取らない。長さの上限は情報を見たあと、ダウンロードの前に確かめる。
-    rule = "!is_live" + (f" & duration <=? {int(max_seconds)}" if max_seconds else "")
+    rule = "!is_live" + (f" & duration <=? {int(max_seconds)}" if max_seconds and not section else "")
     opts["match_filter"] = yt_dlp.utils.match_filter_func(rule)
     if max_bytes:
         opts["max_filesize"] = int(max_bytes)
+    if section:
+        start, end = section
+        if not (0 <= start < end):
+            raise ConvertError("bad_option")
+        opts["download_ranges"] = yt_dlp.utils.download_range_func(None, [(start, end)])
     postprocessors: list[dict] = []
 
     if kind == "mp3":
@@ -206,6 +298,10 @@ def build_opts(
             raise ConvertError("bad_option")
         opts["format"] = "bestaudio/best"
         postprocessors.append({"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": str(bitrate)})
+    elif kind == "m4a":
+        # AAC のまま（ffmpeg は入れ物を替えるだけ）。AAC が無い動画だけ変換になる
+        opts["format"] = "bestaudio[ext=m4a]/bestaudio/best"
+        postprocessors.append({"key": "FFmpegExtractAudio", "preferredcodec": "m4a"})
     elif kind == "mp4":
         if max_height is not None and max_height not in MP4_HEIGHTS:
             raise ConvertError("bad_option")
@@ -245,9 +341,10 @@ def convert(
     embed_thumbnail: bool = True,
     max_seconds: int | None = None,
     max_bytes: int | None = None,
+    section: tuple[float, float] | None = None,
     progress: ProgressFn | None = None,
 ) -> Path:
-    """取り出して変換し、できた .mp3 / .mp4 のパスを返す。"""
+    """取り出して変換し、できた .mp3 / .m4a / .mp4 のパスを返す。"""
     if not ffmpeg_available():
         raise ConvertError("ffmpeg")
     outdir = Path(outdir)
@@ -261,6 +358,7 @@ def convert(
         embed_thumbnail=embed_thumbnail,
         max_seconds=max_seconds,
         max_bytes=max_bytes,
+        section=section,
     )
 
     if progress:

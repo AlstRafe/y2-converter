@@ -51,18 +51,28 @@ const KANA = /[ぁ-ヿ]/;
       await page.setViewportSize({ width: 390, height: 800 });
       await page.goto(base + "/");
       await page.fill("#url", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
-      await page.click("#load button");
+      await page.click("#load button[type=submit]");
       await page.waitForSelector("#choose:not([hidden])");
-      await page.click("text=MP4");
+      await page.click("#choose .kinds label:has(input[value=mp4])");
       if ((await page.locator("#heights label").count()) < 2) problems.push(`${lang}: no heights to choose`);
+      // a part only: the sizes follow the length (1 minute of 3:33)
+      const whole = await page.locator("#heights label").nth(2).innerText();
+      await page.click("#cut summary");
+      await page.fill("#cut-start", "1:00");
+      await page.fill("#cut-end", "2:00");
+      const part = await page.locator("#heights label").nth(2).innerText();
+      if (!/\d/.test(whole) || whole === part)
+        problems.push(`${lang}: sizes do not follow the cut (${whole} / ${part})`);
       await page.click("#choose button[type=submit]");
       await page.waitForSelector("#ready:not([hidden])", { timeout: 20000 });
       const flow = await page.evaluate(() => ({
         text: document.querySelector("#tool").innerText,
         href: document.querySelector("#download").getAttribute("href"),
+        made: document.querySelectorAll("#made-list li").length,
         wide: document.documentElement.scrollWidth - window.innerWidth,
       }));
       if (!/\/api\/jobs\/[0-9a-f]{32}\/file$/.test(flow.href)) problems.push(`${lang}: download link ${flow.href}`);
+      if (flow.made < 1) problems.push(`${lang} ${scheme}: the made file is not listed`);
       if (flow.wide > 0) problems.push(`${lang} ${scheme}: flow ${flow.wide}px wider than the screen`);
       if (lang !== "ja" && KANA.test(flow.text.replace("見本の動画", "")))
         problems.push(`${lang}: Japanese in the tool: ${flow.text}`);

@@ -124,6 +124,25 @@ class Web(unittest.TestCase):
         html = self.client.get("/", query_string={"url": URL}).get_data(as_text=True)
         self.assertIn(f'value="{URL}"', html)
 
+    def test_shared_text_and_youtube_style_addresses(self):
+        html = self.client.get("/", query_string={"text": "Song https://youtu.be/dQw4w9WgXcQ"}).get_data(as_text=True)
+        self.assertIn('value="https://youtu.be/dQw4w9WgXcQ"', html)
+        for path in ("/watch?v=dQw4w9WgXcQ&t=5", "/shorts/dQw4w9WgXcQ", "/live/dQw4w9WgXcQ", "/dQw4w9WgXcQ"):
+            moved = self.client.get(path)
+            self.assertEqual(moved.status_code, 302, path)
+            self.assertTrue(moved.headers["Location"].endswith("/?url=https://www.youtube.com/watch?v%3DdQw4w9WgXcQ"))
+        self.assertEqual(self.client.get("/watch?v=bad").headers["Location"], "/")
+        self.assertIn("/watch?v=", self.client.get("/").get_data(as_text=True))
+
+    def test_manifest(self):
+        answer = self.client.get("/manifest.webmanifest")
+        self.assertEqual(answer.mimetype, "application/manifest+json")
+        data = json.loads(answer.get_data(as_text=True))
+        self.assertEqual(data["share_target"]["params"]["text"], "text")
+        for icon in data["icons"]:
+            self.assertEqual(self.client.get(icon["src"]).status_code, 200, icon["src"])
+        self.assertIn('rel="manifest"', self.client.get("/").get_data(as_text=True))
+
     # --- API ---
 
     def test_info(self):
@@ -163,6 +182,30 @@ class Web(unittest.TestCase):
         self.assertEqual((file.status_code, file.mimetype, len(file.get_data())), (200, "video/mp4", 2048))
         self.assertIn("attachment", file.headers["Content-Disposition"])
         file.close()
+
+    def test_m4a_and_a_cut(self):
+        made = self.post("/api/convert", {"url": URL, "format": "m4a", "start": 10, "end": 70.5})
+        self.assertEqual(made.status_code, 202)
+        state = self.wait(made.get_json()["id"])
+        _, kind, options = self.fake.calls[0]
+        self.assertEqual((kind, options["section"]), ("m4a", (10.0, 70.5)))
+        self.assertNotIn("bitrate", options)
+        file = self.client.get(f"/api/jobs/{state['id']}/file")
+        self.assertEqual(file.mimetype, "audio/mp4")
+        file.close()
+        for start, end in ((70, 10), (-1, 5), ("1", 5), (True, 5), (0, None), (0, 10**6)):
+            answer = self.post("/api/convert", {"url": URL, "start": start, "end": end})
+            self.assertEqual(answer.status_code, 400, (start, end))
+
+    def test_a_short_cut_of_a_long_video_is_fine_for_a_visitor(self):
+        self.post("/api/info", {"url": URL + "long"}, environ_overrides=VISITOR)
+        cut = {"url": URL + "long", "start": 3600, "end": 3600 + 300}
+        self.assertEqual(self.post("/api/convert", cut, environ_overrides=VISITOR).status_code, 202)
+        too_long = dict(cut, end=3600 + jobs.VISITOR_SECONDS + 1)
+        other = dict(VISITOR, HTTP_X_FORWARDED_FOR="203.0.113.9")
+        self.assertEqual(self.post("/api/convert", too_long, environ_overrides=other).get_json()["error"], "too_long")
+        past_the_end = dict(cut, start=4 * 3600, end=4 * 3600 + 10)
+        self.assertEqual(self.post("/api/convert", past_the_end, environ_overrides=other).status_code, 422)
 
     def test_owner_has_no_limits(self):
         made = self.post("/api/convert", {"url": URL, "format": "mp4"}).get_json()

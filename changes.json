@@ -2,6 +2,15 @@
   "changes": [
     {
       "day": "2026-12-15",
+      "pr": [3],
+      "kind": "new",
+      "ja": "M4A（YouTube の音声を再エンコードせずに）を選べるようにし、動画の一部だけを切り出せるようにしました。画質と音質の横にファイルの大きさの目安を出し、貼り付けボタン、前回の選択の記憶、この端末で最近作ったファイルの一覧、最大サイズのサムネイルへのリンクも足しました。YouTube のアドレスの「www.youtube.com」をこのサイトに書き換えても開けます。",
+      "ko": "M4A(YouTube 음성을 다시 인코딩하지 않고)를 고를 수 있게 하고, 동영상의 일부만 잘라 낼 수 있게 했습니다. 화질과 음질 옆에 파일 크기의 대략적인 값을 보여 주고, 붙여 넣기 버튼, 지난 선택 기억, 이 기기에서 최근에 만든 파일 목록, 최대 크기 썸네일 링크도 추가했습니다. YouTube 주소의 ‘www.youtube.com’을 이 사이트로 바꿔도 열립니다.",
+      "en-GB": "You can now choose M4A (YouTube's audio without re-encoding) and cut out just part of a video. Each quality shows the rough file size, and there is a Paste button, your last choice is remembered, files made on this device are listed, and the largest thumbnail is linked. Replacing “www.youtube.com” in a YouTube address with this site also works.",
+      "zh-TW": "現在可以選擇 M4A（不重新編碼 YouTube 的音訊），也能只擷取影片的一部分。畫質與音質旁會顯示檔案大小的估計，另外加入了貼上按鈕、記住上次的選擇、這台裝置最近製作的檔案列表，以及最大尺寸縮圖的連結。把 YouTube 網址中的「www.youtube.com」改成這個網站也能開啟。"
+    },
+    {
+      "day": "2026-12-15",
       "kind": "new",
       "pr": [2],
       "ja": "サイト一覧に Y2 Converter を足しました。YouTube のリンクから MP3（最大 320 kbps）か MP4（元の画質のまま）を作れます。",

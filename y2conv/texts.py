@@ -25,17 +25,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "YouTube to MP3 and MP4",
         "zh-TW": "YouTube 轉 MP3、MP4",
     },
-    "YouTube の動画のリンクから、MP3（最大 320 kbps）か MP4（元の画質のまま、最大 8K）を作ります。": {
-        "ko": "YouTube 동영상 링크로 MP3(최대 320 kbps)나 MP4(원본 화질 그대로, 최대 8K)를 만듭니다.",
-        "en-GB": "Turns a YouTube link into an MP3 (up to 320 kbps) or an MP4 at the original quality (up to 8K).",
-        "zh-TW": "用 YouTube 影片的連結製作 MP3（最高 320 kbps）或 MP4（保持原畫質，最高 8K）。",
-    },
     # --- 最初の区画 ---
-    "YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）か MP4（元の画質のまま、最大 8K）を作ります。変換はこのサーバーで行い、できたファイルは 30 分後に消えます。": {
-        "ko": "YouTube 동영상 링크를 붙여 넣으면 MP3(최대 320 kbps)나 MP4(원본 화질 그대로, 최대 8K)를 만듭니다. 변환은 이 서버에서 하며, 만든 파일은 30분 뒤에 지워집니다.",
-        "en-GB": "Paste a YouTube link and get an MP3 (up to 320 kbps) or an MP4 at the original quality (up to 8K). The conversion runs on this server, and the file is deleted 30 minutes later.",
-        "zh-TW": "貼上 YouTube 影片的連結，就能做出 MP3（最高 320 kbps）或 MP4（保持原畫質，最高 8K）。轉換在這台伺服器上進行，做好的檔案 30 分鐘後刪除。",
-    },
     "YouTube のリンク": {"ko": "YouTube 링크", "en-GB": "YouTube link", "zh-TW": "YouTube 連結"},
     "読み込む": {"ko": "불러오기", "en-GB": "Load", "zh-TW": "讀取"},
     "自分の動画か、権利者が許可した動画だけに使ってください。YouTube の利用規約は、許可のないダウンロードを認めていません。": {
@@ -49,8 +39,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "zh-TW": "正在讀取影片資訊（幾秒到 30 秒）",
     },
     "形式": {"ko": "형식", "en-GB": "Format", "zh-TW": "格式"},
-    "MP3（音声）": {"ko": "MP3 (오디오)", "en-GB": "MP3 (audio)", "zh-TW": "MP3（音訊）"},
-    "MP4（動画）": {"ko": "MP4 (동영상)", "en-GB": "MP4 (video)", "zh-TW": "MP4（影片）"},
+    "音声": {"ko": "오디오", "en-GB": "audio", "zh-TW": "音訊"},
+    "元の音声のまま": {"ko": "원본 음성 그대로", "en-GB": "original audio", "zh-TW": "保持原始音訊"},
+    "動画": {"ko": "동영상", "en-GB": "video", "zh-TW": "影片"},
     "音質": {"ko": "음질", "en-GB": "Audio quality", "zh-TW": "音質"},
     "画質": {"ko": "화질", "en-GB": "Video quality", "zh-TW": "畫質"},
     "最高": {"ko": "최고", "en-GB": "Best", "zh-TW": "最高"},
@@ -91,6 +82,107 @@ TEXTS: dict[str, dict[str, str]] = {
         "ko": "지금 {n}건이 변환 중이거나 대기 중입니다",
         "en-GB": "{n} conversions are running or waiting now",
         "zh-TW": "目前有 {n} 件正在轉換或排隊",
+    },
+    # --- 2026-12-15 他の変換サイトと比べて足したもの ---
+    "YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換はこのサーバーで行い、できたファイルは 30 分後に消えます。": {
+        "ko": "YouTube 동영상 링크를 붙여 넣으면 MP3(최대 320 kbps), M4A(원본 음성 그대로)나 MP4(원본 화질 그대로, 최대 8K)를 만듭니다. 변환은 이 서버에서 하며, 만든 파일은 30분 뒤에 지워집니다.",
+        "en-GB": "Paste a YouTube link and get an MP3 (up to 320 kbps), an M4A with the original audio, or an MP4 at the original quality (up to 8K). The conversion runs on this server, and the file is deleted 30 minutes later.",
+        "zh-TW": "貼上 YouTube 影片的連結，就能做出 MP3（最高 320 kbps）、M4A（保持原始音訊）或 MP4（保持原畫質，最高 8K）。轉換在這台伺服器上進行，做好的檔案 30 分鐘後刪除。",
+    },
+    "YouTube の動画のリンクから、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。": {
+        "ko": "YouTube 동영상 링크로 MP3(최대 320 kbps), M4A(원본 음성 그대로)나 MP4(원본 화질 그대로, 최대 8K)를 만듭니다.",
+        "en-GB": "Turns a YouTube link into an MP3 (up to 320 kbps), an M4A with the original audio, or an MP4 at the original quality (up to 8K).",
+        "zh-TW": "用 YouTube 影片的連結製作 MP3（最高 320 kbps）、M4A（保持原始音訊）或 MP4（保持原畫質，最高 8K）。",
+    },
+    "貼り付け": {
+        "ko": "붙여 넣기",
+        "en-GB": "Paste",
+        "zh-TW": "貼上",
+    },
+    "サムネイル画像（最大サイズ）": {
+        "ko": "썸네일 이미지(최대 크기)",
+        "en-GB": "Thumbnail image (largest size)",
+        "zh-TW": "縮圖（最大尺寸）",
+    },
+    "YouTube の音声（AAC）を再エンコードせずに取り出すので、音質は元のままです。iPhone・Android・Windows・Mac でそのまま再生できます。": {
+        "ko": "YouTube의 음성(AAC)을 다시 인코딩하지 않고 꺼내므로 음질은 원본 그대로입니다. iPhone·Android·Windows·Mac에서 바로 재생할 수 있습니다.",
+        "en-GB": "YouTube's audio (AAC) is taken out without re-encoding, so the quality stays as it is. It plays as is on iPhone, Android, Windows and Mac.",
+        "zh-TW": "直接取出 YouTube 的音訊（AAC），不重新編碼，所以音質與原本相同。iPhone、Android、Windows、Mac 都能直接播放。",
+    },
+    "一部だけ切り出す": {
+        "ko": "일부만 잘라 내기",
+        "en-GB": "Cut out a part",
+        "zh-TW": "只擷取一部分",
+    },
+    "始め": {
+        "ko": "시작",
+        "en-GB": "Start",
+        "zh-TW": "開始",
+    },
+    "終わり": {
+        "ko": "끝",
+        "en-GB": "End",
+        "zh-TW": "結束",
+    },
+    "「分:秒」か「時:分:秒」で。MP4 はキーフレームで切るので、数秒ずれることがあります。": {
+        "ko": "‘분:초’나 ‘시:분:초’로 입력합니다. MP4는 키프레임에서 자르므로 몇 초 어긋날 수 있습니다.",
+        "en-GB": "Enter minutes:seconds or hours:minutes:seconds. MP4s are cut at keyframes, so they may be off by a few seconds.",
+        "zh-TW": "請以「分:秒」或「時:分:秒」輸入。MP4 在關鍵影格處切割，可能會差幾秒。",
+    },
+    "YouTube の音声（AAC 約 128 kbps）を再エンコードせずに取り出します。MP3 より音質が落ちず、ファイルも小さくなります。": {
+        "ko": "YouTube의 음성(AAC 약 128 kbps)을 다시 인코딩하지 않고 꺼냅니다. MP3보다 음질이 떨어지지 않고 파일도 작아집니다.",
+        "en-GB": "Takes YouTube's audio (AAC, about 128 kbps) out without re-encoding. No quality is lost as with MP3, and the file is smaller.",
+        "zh-TW": "直接取出 YouTube 的音訊（AAC 約 128 kbps），不重新編碼。音質不會像 MP3 那樣變差，檔案也更小。",
+    },
+    "形式と、音質か画質を選んで「変換する」を押す。一部だけ欲しいときは「一部だけ切り出す」で始めと終わりを入れる": {
+        "ko": "형식과 음질 또는 화질을 고르고 ‘변환하기’를 누릅니다. 일부만 필요하면 ‘일부만 잘라 내기’에서 시작과 끝을 넣습니다",
+        "en-GB": "Choose the format and the quality, then press Convert. For only part of it, enter a start and an end under Cut out a part",
+        "zh-TW": "選擇格式以及音質或畫質，按「開始轉換」。只要一部分時，在「只擷取一部分」輸入開始與結束",
+    },
+    "もっと早く": {
+        "ko": "더 빠르게",
+        "en-GB": "Quicker ways",
+        "zh-TW": "更快的方法",
+    },
+    "YouTube のアドレスの「www.youtube.com」を「{host}」に書き換えると、その動画を読み込んだ状態で開きます。": {
+        "ko": "YouTube 주소의 ‘www.youtube.com’을 ‘{host}’로 바꾸면 그 동영상을 불러온 상태로 열립니다.",
+        "en-GB": "Replace “www.youtube.com” in a YouTube address with “{host}” and the page opens with that video already loaded.",
+        "zh-TW": "把 YouTube 網址中的「www.youtube.com」改成「{host}」，就會開啟並已讀取該影片。",
+    },
+    "スマホではこのページをホーム画面に追加すると、YouTube アプリの「共有」から Y2 Converter を選べます（Android）。": {
+        "ko": "휴대폰에서 이 페이지를 홈 화면에 추가하면 YouTube 앱의 ‘공유’에서 Y2 Converter를 고를 수 있습니다(Android).",
+        "en-GB": "On a phone, add this page to your home screen and Y2 Converter appears in the YouTube app's Share menu (Android).",
+        "zh-TW": "在手機上把這個頁面加到主畫面後，就能從 YouTube App 的「分享」選擇 Y2 Converter（Android）。",
+    },
+    "約 {size}": {
+        "ko": "약 {size}",
+        "en-GB": "about {size}",
+        "zh-TW": "約 {size}",
+    },
+    "このサーバーの上限（{size}）を超えます": {
+        "ko": "이 서버의 한도({size})를 넘습니다",
+        "en-GB": "Over this server's limit ({size})",
+        "zh-TW": "超過這台伺服器的上限（{size}）",
+    },
+    "終わりは始まりより後にしてください": {
+        "ko": "끝은 시작보다 뒤로 해 주세요",
+        "en-GB": "The end must come after the start",
+        "zh-TW": "結束時間必須晚於開始時間",
+    },
+    "{length} を切り出します": {
+        "ko": "{length}을 잘라 냅니다",
+        "en-GB": "Cuts out {length}",
+        "zh-TW": "將擷取 {length}",
+    },
+    "この端末で最近作ったもの": {
+        "ko": "이 기기에서 최근에 만든 파일",
+        "en-GB": "Made on this device recently",
+        "zh-TW": "最近在這台裝置上製作的檔案",
+    },
+    "貼り付けを読めませんでした。欄に長押しで貼ってください。": {
+        "ko": "붙여 넣을 내용을 읽지 못했습니다. 입력란을 길게 눌러 붙여 넣어 주세요.",
+        "en-GB": "Could not read the clipboard. Press and hold the box to paste instead.",
+        "zh-TW": "無法讀取剪貼簿。請長按欄位貼上。",
     },
     # --- 失敗（ERRORS と同じ文） ---
     "YouTube の動画のリンクを入れてください。": {
@@ -212,11 +304,6 @@ TEXTS: dict[str, dict[str, str]] = {
         "ko": "위 칸에 붙여 넣습니다 (붙여 넣으면 바로 불러옵니다)",
         "en-GB": "Paste it into the box above (it loads straight away)",
         "zh-TW": "貼到上面的欄位（貼上後立刻讀取）",
-    },
-    "MP3 か MP4 と、音質か画質を選んで「変換する」を押す": {
-        "ko": "MP3나 MP4와 음질 또는 화질을 고르고 ‘변환하기’를 누릅니다",
-        "en-GB": "Choose MP3 or MP4 and the quality, then press Convert",
-        "zh-TW": "選擇 MP3 或 MP4 以及音質或畫質，按「開始轉換」",
     },
     "「ダウンロード」を押す。ファイルは 30 分でサーバーから消えます": {
         "ko": "‘다운로드’를 누릅니다. 파일은 30분 뒤 서버에서 지워집니다",
