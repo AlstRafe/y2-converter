@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests.support import MediaServer, needs_ffmpeg
 from y2conv import core
@@ -123,6 +125,12 @@ class Options(unittest.TestCase):
         self.assertIsNone(o["match_filter"]({"duration": 3600, "is_live": False}))
         with self.assertRaises(core.ConvertError):
             core.build_opts("mp3", self.folder, section=(30.0, 10.0))
+
+    def test_proxy_from_the_environment(self):
+        with mock.patch.dict(os.environ, {"Y2CONV_PROXY": "http://127.0.0.1:40080"}):
+            self.assertEqual(core.build_opts("mp3", self.folder)["proxy"], "http://127.0.0.1:40080")
+        with mock.patch.dict(os.environ, {"Y2CONV_PROXY": ""}):
+            self.assertNotIn("proxy", core.build_opts("mp3", self.folder))
 
     def test_bad_options(self):
         for kind, extra in (("wav", {}), ("mp3", {"bitrate": 999}), ("mp4", {"max_height": 1000})):

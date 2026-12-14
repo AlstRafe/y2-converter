@@ -296,7 +296,9 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
 
     @app.get("/api/health")
     def health():
-        return jsonify({"ok": True, "ffmpeg": core.ffmpeg_available(), "load": queue.load()})
+        return jsonify(
+            {"ok": True, "ffmpeg": core.ffmpeg_available(), "proxy": core.proxy() is not None, "load": queue.load()}
+        )
 
     def _body() -> dict:
         if not request.is_json:

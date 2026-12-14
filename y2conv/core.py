@@ -183,7 +183,15 @@ def _base_opts() -> dict:
     folder = ffmpeg_folder()
     if folder:
         opts["ffmpeg_location"] = folder
+    if proxy():
+        opts["proxy"] = proxy()
     return opts
+
+
+def proxy() -> str | None:
+    """YouTube への通り道（``Y2CONV_PROXY``、例 ``http://127.0.0.1:40080``）。公開の VM では Cloudflare WARP:
+    YouTube はデータセンターのアドレスを「bot」として断る。ffmpeg（切り出し）にも同じものが渡る。"""
+    return os.environ.get("Y2CONV_PROXY") or None
 
 
 def thumbnail_for(video_id: str, found: str | None) -> str | None:
