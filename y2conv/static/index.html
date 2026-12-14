@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>y2-converter — YouTube を高品質 MP3 / MP4 に変換</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo">y2<span>converter</span></div>
+</header>
+
+<main>
+  <h1>YouTube を高品質 MP3 / MP4 に変換</h1>
+  <p class="sub">リンクを貼り付けて「開始」を押すだけ。MP3 は最大 320kbps、MP4 は最大 4K / 8K。</p>
+
+  <form id="search" autocomplete="off">
+    <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
+    <button type="submit" id="go">開始</button>
+  </form>
+  <p id="msg" class="msg" hidden></p>
+
+  <section id="result" hidden>
+    <div class="video">
+      <img id="thumb" alt="">
+      <div>
+        <h2 id="title"></h2>
+        <p id="meta" class="meta"></p>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="mp3">MP3 (音声)</button>
+      <button class="tab" data-tab="mp4">MP4 (動画)</button>
+    </div>
+
+    <table id="mp3-table" class="formats"><tbody></tbody></table>
+    <div id="mp4-pane" hidden>
+      <label class="compat"><input type="checkbox" id="compat"> 互換性優先 (H.264 + AAC。iPhone / QuickTime / 古いテレビ向け、最大1080p)</label>
+      <table id="mp4-table" class="formats"><tbody></tbody></table>
+    </div>
+
+    <div id="job" class="job" hidden>
+      <div class="bar"><div id="bar-fill"></div></div>
+      <p id="job-text"></p>
+      <a id="dl" class="dl" hidden>ダウンロード</a>
+    </div>
+  </section>
+
+  <section class="notes">
+    <h3>品質について</h3>
+    <ul>
+      <li><b>MP3</b>: YouTube の最高音質ストリームを取得し、ffmpeg (LAME) で指定ビットレートにエンコード。タイトルとサムネイル (カバー画像) を埋め込みます。</li>
+      <li><b>MP4</b>: 最高画質の映像と最高音質の音声を別々に取得して ffmpeg で結合します (再エンコードなし、画質劣化なし)。</li>
+      <li>著作権で保護された作品は、権利者の許可がある場合や私的利用の範囲でのみ使用してください。</li>
+    </ul>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

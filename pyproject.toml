@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "y2-converter"
+version = "0.1.0"
+description = "YouTube URL -> high quality MP3 / MP4 (yt-dlp + ffmpeg), with web UI and CLI"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "yt-dlp[default]>=2025.1.1",
+  "mutagen>=1.47",
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.29",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+y2conv = "y2conv.cli:main"
+
+[tool.setuptools]
+packages = ["y2conv"]
+
+[tool.setuptools.package-data]
+y2conv = ["static/*"]
