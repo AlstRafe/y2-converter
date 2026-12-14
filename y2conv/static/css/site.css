@@ -1,0 +1,918 @@
+/* Y2 Converter: the shared "product page" look of every site on the portal (home-page docs/CONVENTIONS.md
+   「デザインの共通トークン」, homepage/portal.css). Near-white and near-black sections told apart by background, one
+   link blue, this site's teal only on its name and icon, square corners (2px on controls), no shadows or gradients.
+   Motion follows the scroll (the end of this file) and stops for prefers-reduced-motion. */
+:root {
+  --bg: #fbfbfa;
+  --alt: #f0f0ee;
+  --screen: #ffffff;
+  --ink: #1a1a1c;
+  --soft: #5f6166;
+  --line: #d6d6d3;
+  --edge: #7d7f84;
+  --link: #1f5fd1;
+  --on-link: #ffffff;
+  --plate: #121315;
+  --warn: #a3321f;
+  --a: #1f6e66;
+  --r: 2px;
+  --t: 240ms;
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --nav: 3.25rem;
+  --gutter: 1rem;
+  --wide: 65rem;
+  --pad: clamp(4rem, 2rem + 7vw, 8.5rem);
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --sans: "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0f10;
+    --alt: #161618;
+    --screen: #1c1c1f;
+    --ink: #ececed;
+    --soft: #a3a5ab;
+    --line: #2a2b2f;
+    --edge: #6b6d73;
+    --link: #7fa8f5;
+    --on-link: #0f0f10;
+    --plate: #0b0b0c;
+    --warn: #f0907a;
+    --a: #7cc2b6;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0f10;
+  --alt: #161618;
+  --screen: #1c1c1f;
+  --ink: #ececed;
+  --soft: #a3a5ab;
+  --line: #2a2b2f;
+  --edge: #6b6d73;
+  --link: #7fa8f5;
+  --on-link: #0f0f10;
+  --plate: #0b0b0c;
+  --warn: #f0907a;
+  --a: #7cc2b6;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:lang(ko) {
+  --sans: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+}
+:lang(zh-TW) {
+  --sans: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+}
+:lang(en) {
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--nav) + 1rem);
+}
+body {
+  margin: 0;
+  font: 16px/1.7 var(--sans);
+  /* Japanese and Chinese break only between phrases (the server puts <wbr> there, phrases/), Korean between words */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+::selection {
+  background: var(--link);
+  color: var(--on-link);
+}
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+h1,
+h2 {
+  font-feature-settings: "palt";
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+a {
+  color: var(--link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: color var(--t) var(--ease);
+}
+[hidden] {
+  display: none !important;
+}
+.skip {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 30;
+  padding: 0.5rem 0.75rem;
+  background: var(--link);
+  color: var(--on-link);
+}
+.skip:focus {
+  top: 0.5rem;
+}
+
+/* The header: way back to the site list first, then the name, light/dark and language. Never wraps. */
+.ln {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: var(--nav);
+  padding: 0 var(--gutter);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.home-link,
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.home-link {
+  min-width: 2.75rem;
+  padding-right: 0.75rem;
+  margin-right: 0.5rem;
+  border-right: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.home-link:hover {
+  color: var(--ink);
+}
+.brand {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 1.05rem;
+  min-width: 0;
+}
+.brand span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brand svg {
+  color: var(--a);
+}
+.home-link svg,
+.brand svg,
+.theme svg,
+.lang svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  flex: none;
+}
+.theme,
+.lang summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background-color var(--t) var(--ease);
+}
+.theme:hover,
+.lang summary:hover,
+.lang[open] summary {
+  background: var(--alt);
+}
+.theme > span {
+  display: none;
+  align-items: center;
+  gap: 0.4rem;
+}
+:root:not([data-theme]) .t-auto,
+:root[data-theme="light"] .t-light,
+:root[data-theme="dark"] .t-dark {
+  display: inline-flex;
+}
+.lang {
+  position: relative;
+  font-size: 0.85rem;
+}
+.lang summary {
+  gap: 0.4rem;
+  list-style: none;
+  user-select: none;
+}
+.lang summary::-webkit-details-marker {
+  display: none;
+}
+.lang summary::after {
+  content: "";
+  width: 0.38rem;
+  height: 0.38rem;
+  margin: 0 0.1rem 0 0.15rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.lang[open] summary::after {
+  transform: translateY(1px) rotate(225deg);
+}
+.lang ul {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 20;
+  min-width: 11.5rem;
+  margin: 0;
+  padding: 0.3rem 0;
+  list-style: none;
+  background: var(--screen);
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+}
+.lang li + li {
+  border-top: 1px solid var(--line);
+}
+.lang a {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.85rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.lang a:hover {
+  background: var(--alt);
+}
+.lang a[aria-current] {
+  font-weight: 700;
+  color: var(--link);
+}
+.lang a[aria-current]::after {
+  content: "✓";
+}
+/* Narrow screens: words go before anything wraps (measured in English, the longest) */
+@media (max-width: 40rem) {
+  .theme .words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 30rem) {
+  .lang summary > span {
+    display: none;
+  }
+  .home-link {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    padding-right: 0.5rem;
+    font-size: 0.7rem;
+    line-height: 1.2;
+  }
+}
+@media (min-width: 48rem) {
+  :root {
+    --gutter: 1.5rem;
+  }
+  .ln {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .ln {
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+    }
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --gutter: 3rem;
+  }
+}
+
+/* Sections: told apart by their background, left-aligned, the same padding everywhere */
+.band {
+  padding: var(--pad) var(--gutter);
+  background: var(--bg);
+}
+.band.alt {
+  background: var(--alt);
+}
+.band.plate {
+  --ink: #ededee;
+  --soft: #a3a5ab;
+  --line: #2b2d31;
+  --edge: #6b6d73;
+  --link: #8fb3ff;
+  --on-link: #0f0f10;
+  --screen: #18191c;
+  background: var(--plate);
+  color: var(--ink);
+  color-scheme: dark;
+}
+.wrap {
+  max-width: var(--wide);
+  margin: 0 auto;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(2.75rem, 1.2rem + 5.5vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+h2 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(2.25rem, 1.1rem + 4vw, 4.25rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+.name {
+  margin: 0 0 0.5rem;
+  color: var(--a);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.lead {
+  max-width: 40rem;
+  margin: 1.25rem 0 0;
+  color: var(--soft);
+  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem);
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--link);
+  color: var(--on-link);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--t) var(--ease),
+    color var(--t) var(--ease);
+}
+.button:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+.button:disabled {
+  background: var(--line);
+  color: var(--soft);
+  cursor: not-allowed;
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.more:hover {
+  text-decoration: underline;
+}
+
+/* The opening: the name, what it does, the note on YouTube's terms, and the tool itself in a framed screen */
+.hero {
+  padding-top: clamp(3rem, 1.5rem + 5vw, 6rem);
+}
+.hero-grid {
+  display: grid;
+  gap: 2.5rem 4rem;
+}
+.tos {
+  max-width: 40rem;
+  margin: 1.25rem 0 0;
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--a);
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+@media (min-width: 64rem) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+  }
+}
+.screen {
+  min-width: 0;
+  padding: 1.25rem;
+  background: var(--screen);
+  border: 1px solid var(--line);
+}
+@media (min-width: 30rem) {
+  .screen {
+    padding: 1.5rem;
+  }
+}
+.load label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 700;
+}
+.field {
+  display: flex;
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--edge);
+  border-right: 0;
+  border-radius: var(--r) 0 0 var(--r);
+  background: var(--screen);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.field input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+.field input:focus-visible {
+  outline-offset: 0;
+}
+.field button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--link);
+  border-radius: 0 var(--r) var(--r) 0;
+  background: var(--link);
+  color: var(--on-link);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--t) var(--ease);
+}
+.field button:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.load[aria-busy="true"] button {
+  cursor: progress;
+}
+.state {
+  margin: 1rem 0 0;
+  color: var(--soft);
+}
+.state.busy::before {
+  content: "";
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.5rem;
+  vertical-align: -0.05rem;
+  border: 2px solid var(--line);
+  border-top-color: var(--link);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.state.error,
+.hint.error {
+  color: var(--warn);
+}
+.video {
+  display: grid;
+  grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.video:has(.thumb[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--alt);
+}
+.title {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.meta {
+  margin: 0.25rem 0 0;
+  color: var(--soft);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.choose fieldset {
+  margin: 1.25rem 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.choose legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 700;
+}
+/* Choices: joined squares, the chosen one filled with the link blue */
+.kinds,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+}
+.kinds label,
+.chips label {
+  position: relative;
+  margin: 0 -1px -1px 0;
+}
+.kinds input,
+.chips input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.kinds span,
+.chips span {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--edge);
+  color: var(--ink);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--t) var(--ease),
+    color var(--t) var(--ease);
+}
+.kinds label:hover span,
+.chips label:hover span {
+  background: var(--alt);
+}
+.kinds input:checked + span,
+.chips input:checked + span {
+  position: relative;
+  border-color: var(--link);
+  background: var(--link);
+  color: var(--on-link);
+}
+.kinds input:focus-visible + span,
+.chips input:focus-visible + span {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.kinds span {
+  font-weight: 700;
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.3rem 0 0;
+  accent-color: var(--link);
+}
+.hint {
+  margin: 0.5rem 0 0;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1.5rem 0 0;
+}
+.go .hint {
+  margin: 0;
+}
+.job {
+  margin-top: 1.25rem;
+}
+progress {
+  display: block;
+  width: 100%;
+  height: 0.4rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--alt);
+  color: var(--link);
+  appearance: none;
+}
+progress::-webkit-progress-bar {
+  background: var(--alt);
+}
+progress::-webkit-progress-value {
+  background: var(--link);
+  transition: width var(--t) var(--ease);
+}
+progress::-moz-progress-bar {
+  background: var(--link);
+}
+.job-state {
+  margin: 0.6rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.ready {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0 0;
+}
+.again {
+  margin: 1rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+/* Quality: three rows, the format on the left */
+.quality {
+  margin: 0;
+}
+.quality > div {
+  display: grid;
+  gap: 0.25rem 2rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--line);
+}
+.quality dt {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.quality dd {
+  max-width: 40rem;
+  margin: 0;
+  color: var(--soft);
+  font-size: 1.05rem;
+}
+@media (min-width: 48rem) {
+  .quality > div {
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  }
+}
+
+/* How to use it: the order matters, so the steps are numbered */
+.steps {
+  display: grid;
+  gap: 0;
+  max-width: 48rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 1.1rem;
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  color: var(--soft);
+  font-family: var(--mono);
+}
+
+/* Limits: real numbers in big type, a hairline before each */
+.facts {
+  display: grid;
+  gap: 1.5rem;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.facts li {
+  display: grid;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  container-type: inline-size;
+}
+.facts b {
+  font-size: min(clamp(2rem, 1.4rem + 2vw, 3rem), 22cqi);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.facts span {
+  margin-top: 0.5rem;
+  color: var(--soft);
+}
+@media (min-width: 40rem) {
+  .facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .facts li {
+    padding: 0 0 0 1rem;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}
+#limits .facts + .lead {
+  margin-top: 2.5rem;
+}
+
+/* Recent changes and the release notes */
+.change-list {
+  max-width: 48rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.change-list li {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line);
+}
+.change-list time {
+  margin-right: 0.75rem;
+  color: var(--soft);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.kind {
+  margin-right: 0.5rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.pr {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.notes h2 {
+  margin: 2.5rem 0 0.5rem;
+  font-size: 1.25rem;
+  letter-spacing: 0;
+}
+.notes h1 + h2 {
+  margin-top: 3rem;
+}
+.missing .go {
+  margin-top: 2rem;
+}
+
+.foot {
+  padding: 2.5rem var(--gutter) 3rem;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.foot p {
+  max-width: var(--wide);
+  margin: 0 auto 0.5rem;
+}
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+.foot-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+.foot-links a:hover {
+  text-decoration: underline;
+}
+
+/* Motion: tied to the scroll, CSS only, played backwards on the way up. The opening appears once, phrase by phrase;
+   headings rise like a curtain, the text after them fades in a little later, the facts come up from below. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero h1,
+  .hero .lead,
+  .hero .tos,
+  .hero .tool {
+    animation: rise 900ms var(--settle) both;
+  }
+  .hero .lead {
+    animation-delay: 80ms;
+  }
+  .hero .tos {
+    animation-delay: 160ms;
+  }
+  .hero .tool {
+    animation-delay: 220ms;
+  }
+  @supports (animation-timeline: view()) {
+    .band:not(.hero) h2 {
+      animation: curtain linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 60%;
+    }
+    .band:not(.hero) h2 ~ * {
+      animation: fade linear both;
+      animation-timeline: view();
+      animation-range: entry 20% entry 80%;
+    }
+    .quality > div,
+    .steps li,
+    .change-list li {
+      animation: slide linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .facts li {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes curtain {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(0.6em);
+  }
+  to {
+    clip-path: inset(0 0 -0.2em 0);
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(-1.5rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .state.busy::before {
+    animation: none;
+  }
+}

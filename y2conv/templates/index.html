@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="band hero">
+<div class="wrap hero-grid">
+<div class="intro">
+<h1>{{ site_name }}</h1>
+<p class="lead">{{ t('YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）か MP4（元の画質のまま、最大 8K）を作ります。変換はこのサーバーで行い、できたファイルは 30 分後に消えます。') }}</p>
+<p class="tos">{{ t('自分の動画か、権利者が許可した動画だけに使ってください。YouTube の利用規約は、許可のないダウンロードを認めていません。') }}</p>
+</div>
+<div class="screen tool" id="tool" data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/" data-can="{{ 1 if can_convert else 0 }}">
+<script type="application/json" id="words">{{ words|safe }}</script>
+<form class="load" id="load" novalidate>
+<label for="url">{{ t('YouTube のリンク') }}</label>
+<div class="field"><input id="url" name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…" value="{{ start_url }}" required><button type="submit">{{ t('読み込む') }}</button></div>
+</form>
+<p class="state" id="state" role="status" aria-live="polite" hidden></p>
+<div class="video" id="video" hidden>
+<img class="thumb" id="thumb" alt="" width="320" height="180" hidden>
+<div class="about"><p class="title" id="title"></p><p class="meta" id="meta"></p></div>
+</div>
+<form class="choose" id="choose" hidden>
+<fieldset class="kinds">
+<legend>{{ t('形式') }}</legend>
+<label><input type="radio" name="format" value="mp3" checked><span>{{ t('MP3（音声）') }}</span></label>
+<label><input type="radio" name="format" value="mp4"><span>{{ t('MP4（動画）') }}</span></label>
+</fieldset>
+<fieldset class="option" data-for="mp3">
+<legend>{{ t('音質') }}</legend>
+<div class="chips">{% for kbps in (320, 256, 192, 128) %}<label><input type="radio" name="bitrate" value="{{ kbps }}"{% if loop.first %} checked{% endif %}><span>{{ kbps }} kbps</span></label>{% endfor %}</div>
+<p class="hint" id="source" hidden></p>
+</fieldset>
+<fieldset class="option" data-for="mp4" hidden>
+<legend>{{ t('画質') }}</legend>
+<div class="chips" id="heights"></div>
+<label class="check"><input type="checkbox" name="compat"><span>{{ t('互換性を優先（H.264 + AAC、1080p まで）') }}</span></label>
+<p class="hint">{{ t('iPhone の写真アプリや古いテレビで再生できないときに。') }}</p>
+</fieldset>
+<p class="go"><button type="submit" class="button">{{ t('変換する') }}</button> <span class="hint" id="load-note" hidden></span></p>
+</form>
+<div class="job" id="job" hidden>
+<progress id="bar" max="100"></progress>
+<p class="job-state" id="job-state" role="status" aria-live="polite"></p>
+<p class="ready" id="ready" hidden><a class="button" id="download" href="#" download>{{ t('ダウンロード') }}</a> <span class="hint" id="expires"></span></p>
+</div>
+<p class="again" id="again" hidden><button type="button" class="more" id="reset">{{ t('別の動画') }} ›</button></p>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="quality">
+<div class="wrap">
+<h2>{{ t('品質') }}</h2>
+<dl class="quality">
+<div><dt>MP3</dt><dd>{{ t('YouTube にある最高音質の音声（AAC 約 128 kbps か Opus 約 160 kbps）を、LAME で 320・256・192・128 kbps の MP3 にします。題名・投稿者・チャプターとサムネイルも埋め込みます。') }}</dd></div>
+<div><dt>MP4</dt><dd>{{ t('いちばん高い解像度の映像（4K・8K・60 fps・HDR も）と音声を、再エンコードせずに 1 つの MP4 にまとめます。画質は YouTube にあるもののままです。') }}</dd></div>
+<div><dt>{{ t('MP4（互換性を優先）') }}</dt><dd>{{ t('H.264 と AAC を選びます。iPhone・QuickTime・古いテレビでもそのまま再生できますが、YouTube の H.264 は 1080p までです。') }}</dd></div>
+</dl>
+</div>
+</section>
+
+<section class="band" id="how">
+<div class="wrap">
+<h2>{{ t('使い方') }}</h2>
+<ol class="steps">
+<li>{{ t('YouTube のアドレス欄か「共有」からリンクをコピーする') }}</li>
+<li>{{ t('上の欄に貼る（貼るとすぐ読み込みます）') }}</li>
+<li>{{ t('MP3 か MP4 と、音質か画質を選んで「変換する」を押す') }}</li>
+<li>{{ t('「ダウンロード」を押す。ファイルは 30 分でサーバーから消えます') }}</li>
+</ol>
+</div>
+</section>
+
+<section class="band plate" id="limits">
+<div class="wrap">
+<h2>{{ t('このサーバーでの上限') }}</h2>
+{% if owner %}<p class="lead">{{ t('持ち主としてサインインしているので、この端末からの変換に上限はありません。') }}</p>{% endif %}
+<p class="lead">{{ t('このサーバーはほかのサイトと同じ小さな VM で動いているので、変換は 1 度に 1 件ずつ、ほかのサイトより低い優先度で行います。') }}</p>
+{% if not can_convert %}<p class="lead">{{ t('このサーバーでの変換は、今は持ち主だけが使えます。自分の PC で動かす方法は下にあります。') }}</p>{% endif %}
+<ul class="facts">
+<li><b>{{ t('{minutes} 分', minutes=minutes) }}</b><span>{{ t('動画の長さ') }}</span></li>
+<li><b>{{ visitor_limits.height }}p</b><span>{{ t('MP4 の画質') }}</span></li>
+<li><b>{{ t('1 件') }}</b><span>{{ t('1 人が同時に変換できる数') }}</span></li>
+<li><b>{{ t('30 分') }}</b><span>{{ t('ファイルを残す時間') }}</span></li>
+</ul>
+<p class="lead">{{ t('上限なしで使うには、自分の PC で動かせます（Python と ffmpeg）。') }} <a class="more" href="{{ repository }}#readme">{{ t('手順（GitHub）') }} ›</a></p>
+</div>
+</section>
+
+<section class="band alt" id="recent">
+<div class="wrap">
+<h2>{{ t('最近の変更') }}</h2>
+<ul class="change-list">
+{% for line, said, kind_name in recent %}<li><time datetime="{{ line.day.isoformat() }}">{{ line.day.isoformat() }}</time> <span class="kind">{{ kind_name }}</span> <span>{{ said }}</span></li>
+{% else %}<li>{{ t('まだありません。') }}</li>
+{% endfor %}</ul>
+<p><a class="more" href="{{ url_for('changes_page') }}">{{ t('リリースノート') }} ›</a></p>
+</div>
+</section>
+{% endblock %}

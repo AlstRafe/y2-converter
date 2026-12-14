@@ -1,0 +1,16 @@
+{
+  "name": "y2-converter",
+  "private": true,
+  "description": "Tools for the script and style in y2conv/static (Prettier, ESLint) and the browser check tests/ui/check.js (Playwright). The app itself is Python: requirements.txt.",
+  "scripts": {
+    "format": "prettier --write .",
+    "lint": "prettier --check . && eslint --max-warnings 0 ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "playwright": "1.66.0"
+  }
+}
