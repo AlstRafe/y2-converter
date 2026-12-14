@@ -1,12 +1,7 @@
+.venv/
 __pycache__/
 *.pyc
 *.egg-info/
-.venv/
 build/
-dist/
-.pytest_cache/
-*.mp3
-*.mp4
-*.webm
-*.m4a
-*.part
+instance/
+node_modules/

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ site_name }}{% endblock %}
+{% block main %}
+<section class="band notes">
+<div class="wrap">
+<p class="name">{{ site_name }}</p>
+<h1>{{ title }}</h1>
+{% for day, found in days %}
+<h2><time datetime="{{ day.isoformat() }}">{{ day.isoformat() }}</time></h2>
+<ul class="change-list">
+{% for said, kind_name, prs in found %}<li><span class="kind">{{ kind_name }}</span> <span>{{ said }}</span>{% for pr in prs %} <a class="pr" href="{{ repository }}/pull/{{ pr }}">#{{ pr }}</a>{% endfor %}</li>
+{% endfor %}</ul>
+{% else %}
+<p class="lead">{{ t('まだありません。') }}</p>
+{% endfor %}
+</div>
+</section>
+{% endblock %}

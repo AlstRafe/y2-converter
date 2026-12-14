@@ -1,22 +1,27 @@
-"""Conversion engine built on yt-dlp + ffmpeg.
+"""変換のエンジン: yt-dlp で取り出し、ffmpeg で MP3 に変換するか MP4 にまとめる。
 
-MP3: best available audio stream -> ffmpeg LAME encode (default 320 kbps CBR),
-     with title/artist metadata and the video thumbnail embedded as cover art.
-MP4: best video stream (up to the requested height) + best audio, merged into
-     an .mp4 container by ffmpeg. "compat" mode prefers H.264 + AAC so the file
-     plays everywhere (QuickTime, older TVs), at the cost of 1080p max on YouTube.
+- MP3: いちばん良い音声を取り出し、ffmpeg（LAME）で固定ビットレート（既定 320 kbps）に。題名・投稿者・
+  チャプターとサムネイル（カバー画像）を埋め込む。
+- MP4: 指定の高さまででいちばん良い映像と音声を取り、ffmpeg で再エンコードせずに .mp4 にまとめる。
+  ``compat`` は H.264 + AAC を選ぶ（QuickTime や古いテレビでもそのまま再生できる。YouTube では 1080p まで）。
+
+失敗は ``ConvertError``（``code`` は画面の言語で出す文の種類、texts.py の ERRORS）。
 """
 
 from __future__ import annotations
 
+import logging
+import os
 import re
 import shutil
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
 from urllib.parse import urlparse
 
 import yt_dlp
+
+log = logging.getLogger("y2conv")
 
 MP3_BITRATES = (320, 256, 192, 128)
 MP4_HEIGHTS = (4320, 2160, 1440, 1080, 720, 480, 360, 240, 144)
@@ -30,10 +35,29 @@ _YT_HOSTS = {
     "www.youtube-nocookie.com",
     "youtube-nocookie.com",
 }
+#: YouTube の動画 ID（サムネイルのアドレスに使う）。
+VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
+
+#: yt-dlp の英語のエラーから、画面に出す文の種類を決める（上から順に見る）。
+_CAUSES = (
+    ("age", ("age-restricted", "confirm your age", "inappropriate for some users")),
+    ("bot", ("not a bot", "sign in to confirm", "http error 429", "too many requests", "http error 403")),
+    ("private", ("private video", "members-only", "join this channel")),
+    ("live", ("live event", "is live", "premieres in", "this live")),
+    ("too_long", ("does not pass filter", "longer than", "larger than max-filesize", "file is larger")),
+    ("unavailable", ("video unavailable", "not available", "has been removed", "is unavailable", "copyright")),
+    ("not_found", ("http error 404", "unsupported url", "incomplete youtube id", "no video formats")),
+    ("network", ("timed out", "connection", "name or service", "temporary failure", "unreachable")),
+)
 
 
 class ConvertError(Exception):
-    """Raised when a URL can't be processed."""
+    """処理できなかった URL。``code``: 種類（texts.ERRORS のキー）、``detail``: yt-dlp の元の文（ログ用）。"""
+
+    def __init__(self, code: str, detail: str = ""):
+        super().__init__(detail or code)
+        self.code = code
+        self.detail = detail
 
 
 def is_youtube_url(url: str) -> bool:
@@ -44,7 +68,15 @@ def is_youtube_url(url: str) -> bool:
     return parsed.scheme in ("http", "https") and (parsed.hostname or "").lower() in _YT_HOSTS
 
 
+def ffmpeg_folder() -> str | None:
+    """ffmpeg・ffprobe のあるフォルダー（``Y2CONV_FFMPEG``、無ければ PATH から探す）。"""
+    return os.environ.get("Y2CONV_FFMPEG") or None
+
+
 def ffmpeg_available() -> bool:
+    folder = ffmpeg_folder()
+    if folder:
+        return all(shutil.which(name, path=folder) for name in ("ffmpeg", "ffprobe"))
     return shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 
 
@@ -55,6 +87,7 @@ class VideoInfo:
     uploader: str | None
     duration: int | None
     thumbnail: str | None
+    is_live: bool = False
     heights: list[int] = field(default_factory=list)
     best_audio_kbps: int | None = None
 
@@ -65,14 +98,31 @@ class VideoInfo:
             "uploader": self.uploader,
             "duration": self.duration,
             "thumbnail": self.thumbnail,
+            "is_live": self.is_live,
             "heights": self.heights,
             "best_audio_kbps": self.best_audio_kbps,
             "mp3_bitrates": list(MP3_BITRATES),
         }
 
 
+class _Quiet:
+    """yt-dlp の出力は画面（標準エラー）でなく logging へ。失敗は例外として届くので、ここでは記録だけ。"""
+
+    def debug(self, message: str) -> None:
+        pass
+
+    info = debug
+
+    def warning(self, message: str) -> None:
+        log.debug("yt-dlp: %s", message)
+
+    def error(self, message: str) -> None:
+        log.info("yt-dlp: %s", clean_error(Exception(message)))
+
+
 def _base_opts() -> dict:
-    return {
+    opts = {
+        "logger": _Quiet(),
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
@@ -80,37 +130,50 @@ def _base_opts() -> dict:
         "socket_timeout": 30,
         "retries": 5,
         "fragment_retries": 5,
-        "concurrent_fragment_downloads": 4,
+        "concurrent_fragment_downloads": 2,
     }
+    folder = ffmpeg_folder()
+    if folder:
+        opts["ffmpeg_location"] = folder
+    return opts
+
+
+def thumbnail_for(video_id: str, found: str | None) -> str | None:
+    """YouTube の動画なら i.ytimg.com の 320×180 の絵（ページの CSP はここだけ許す）。それ以外は出さない。"""
+    if VIDEO_ID.fullmatch(video_id or "") and found and "ytimg.com/" in found:
+        return f"https://i.ytimg.com/vi/{video_id}/mqdefault.jpg"
+    return None
 
 
 def fetch_info(url: str) -> VideoInfo:
-    """Look up title, thumbnail and the resolutions actually available."""
+    """題名・サムネイル・長さと、実際に選べる解像度を調べる。"""
     try:
         with yt_dlp.YoutubeDL(_base_opts()) as ydl:
             info = ydl.extract_info(url, download=False)
     except yt_dlp.utils.DownloadError as e:
-        raise ConvertError(_clean_error(e)) from e
-    if info is None:
-        raise ConvertError("動画情報を取得できませんでした")
+        raise ConvertError(cause(e), clean_error(e)) from e
+    if not isinstance(info, dict):
+        raise ConvertError("not_found")
     if info.get("_type") == "playlist":
         entries = [e for e in info.get("entries") or [] if e]
         if not entries:
-            raise ConvertError("プレイリストに動画がありません")
+            raise ConvertError("not_found")
         info = entries[0]
 
     formats = info.get("formats") or []
     heights = sorted(
-        {f["height"] for f in formats if f.get("height") and f.get("vcodec") not in (None, "none")},
+        {int(f["height"]) for f in formats if f.get("height") and f.get("vcodec") not in (None, "none")},
         reverse=True,
     )
     abrs = [f.get("abr") for f in formats if f.get("acodec") not in (None, "none") and f.get("abr")]
+    video_id = str(info.get("id") or "")
     return VideoInfo(
-        id=str(info.get("id") or ""),
-        title=info.get("title") or "untitled",
+        id=video_id,
+        title=str(info.get("title") or "untitled"),
         uploader=info.get("uploader") or info.get("channel"),
         duration=int(info["duration"]) if info.get("duration") else None,
-        thumbnail=info.get("thumbnail"),
+        thumbnail=thumbnail_for(video_id, info.get("thumbnail")),
+        is_live=bool(info.get("is_live")),
         heights=heights,
         best_audio_kbps=int(max(abrs)) if abrs else None,
     )
@@ -124,46 +187,46 @@ def build_opts(
     max_height: int | None = None,
     compat: bool = False,
     embed_thumbnail: bool = True,
+    max_seconds: int | None = None,
+    max_bytes: int | None = None,
 ) -> dict:
-    """Build yt-dlp options for an MP3 or MP4 job."""
+    """MP3 か MP4 の仕事の yt-dlp の設定。``max_seconds``・``max_bytes``: 公開のサーバーでの上限（無ければ無制限）。"""
     opts = _base_opts()
     opts["outtmpl"] = {"default": str(outdir / "%(title).150B [%(id)s].%(ext)s")}
     opts["windowsfilenames"] = True
+    # 生放送は終わらないので取らない。長さの上限は情報を見たあと、ダウンロードの前に確かめる。
+    rule = "!is_live" + (f" & duration <=? {int(max_seconds)}" if max_seconds else "")
+    opts["match_filter"] = yt_dlp.utils.match_filter_func(rule)
+    if max_bytes:
+        opts["max_filesize"] = int(max_bytes)
     postprocessors: list[dict] = []
 
     if kind == "mp3":
         if bitrate not in MP3_BITRATES:
-            raise ConvertError(f"MP3のビットレートは {MP3_BITRATES} から選んでください")
+            raise ConvertError("bad_option")
         opts["format"] = "bestaudio/best"
-        postprocessors.append(
-            {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": str(bitrate)}
-        )
-        postprocessors.append({"key": "FFmpegMetadata", "add_metadata": True, "add_chapters": True})
-        if embed_thumbnail:
-            opts["writethumbnail"] = True
-            postprocessors.append({"key": "FFmpegThumbnailsConvertor", "format": "jpg", "when": "before_dl"})
-            postprocessors.append({"key": "EmbedThumbnail", "already_have_thumbnail": False})
+        postprocessors.append({"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": str(bitrate)})
     elif kind == "mp4":
+        if max_height is not None and max_height not in MP4_HEIGHTS:
+            raise ConvertError("bad_option")
         h = f"[height<={max_height}]" if max_height else ""
         if compat:
-            # H.264 + AAC: plays everywhere. Fall back to anything if not offered.
-            opts["format"] = (
-                f"bv*{h}[vcodec^=avc]+ba[ext=m4a]/bv*{h}+ba[ext=m4a]/bv*{h}+ba/b{h}/bv*+ba/b"
-            )
+            # H.264 + AAC: どこでも再生できる。無ければほかのもの。
+            opts["format"] = f"bv*{h}[vcodec^=avc]+ba[ext=m4a]/bv*{h}+ba[ext=m4a]/bv*{h}+ba/b{h}/bv*+ba/b"
         else:
-            # Highest resolution/fps first (VP9/AV1 allowed), AAC audio preferred for MP4.
+            # 解像度・フレームレートの高いものから（VP9・AV1 も可）。音声は MP4 に合う AAC を先に。
             opts["format"] = f"bv*{h}+ba[ext=m4a]/bv*{h}+ba/b{h}/bv*+ba/b"
             opts["format_sort"] = ["res", "fps", "hdr:12", "vcodec", "vbr", "acodec"]
         opts["merge_output_format"] = "mp4"
         postprocessors.append({"key": "FFmpegVideoRemuxer", "preferedformat": "mp4"})
-        postprocessors.append({"key": "FFmpegMetadata", "add_metadata": True, "add_chapters": True})
-        if embed_thumbnail:
-            opts["writethumbnail"] = True
-            postprocessors.append({"key": "FFmpegThumbnailsConvertor", "format": "jpg", "when": "before_dl"})
-            postprocessors.append({"key": "EmbedThumbnail", "already_have_thumbnail": False})
     else:
-        raise ConvertError("形式は mp3 か mp4 を指定してください")
+        raise ConvertError("bad_option")
 
+    postprocessors.append({"key": "FFmpegMetadata", "add_metadata": True, "add_chapters": True})
+    if embed_thumbnail:
+        opts["writethumbnail"] = True
+        postprocessors.append({"key": "FFmpegThumbnailsConvertor", "format": "jpg", "when": "before_dl"})
+        postprocessors.append({"key": "EmbedThumbnail", "already_have_thumbnail": False})
     opts["postprocessors"] = postprocessors
     return opts
 
@@ -180,29 +243,40 @@ def convert(
     max_height: int | None = None,
     compat: bool = False,
     embed_thumbnail: bool = True,
+    max_seconds: int | None = None,
+    max_bytes: int | None = None,
     progress: ProgressFn | None = None,
 ) -> Path:
-    """Download + convert. Returns the path of the finished .mp3/.mp4 file."""
+    """取り出して変換し、できた .mp3 / .mp4 のパスを返す。"""
     if not ffmpeg_available():
-        raise ConvertError("ffmpeg / ffprobe が見つかりません。インストールしてください")
+        raise ConvertError("ffmpeg")
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     opts = build_opts(
-        kind, outdir, bitrate=bitrate, max_height=max_height, compat=compat, embed_thumbnail=embed_thumbnail
+        kind,
+        outdir,
+        bitrate=bitrate,
+        max_height=max_height,
+        compat=compat,
+        embed_thumbnail=embed_thumbnail,
+        max_seconds=max_seconds,
+        max_bytes=max_bytes,
     )
 
     if progress:
+
         def _dl_hook(d: dict) -> None:
             if d.get("status") == "downloading":
                 total = d.get("total_bytes") or d.get("total_bytes_estimate")
                 done = d.get("downloaded_bytes") or 0
-                progress({
-                    "stage": "download",
-                    "percent": round(done * 100 / total, 1) if total else None,
-                    "speed": d.get("speed"),
-                    "eta": d.get("eta"),
-                    "filename": Path(d.get("filename", "")).name,
-                })
+                progress(
+                    {
+                        "stage": "download",
+                        "percent": min(100.0, round(done * 100 / total, 1)) if total else None,
+                        "speed": d.get("speed"),
+                        "eta": d.get("eta"),
+                    }
+                )
             elif d.get("status") == "finished":
                 progress({"stage": "download", "percent": 100.0})
 
@@ -215,17 +289,26 @@ def convert(
 
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
-            ydl.download([url])
+            failed = ydl.download([url])
     except yt_dlp.utils.DownloadError as e:
-        raise ConvertError(_clean_error(e)) from e
+        raise ConvertError(cause(e), clean_error(e)) from e
 
-    ext = "." + kind
-    results = sorted(outdir.glob(f"*{ext}"), key=lambda p: p.stat().st_mtime, reverse=True)
+    results = sorted(outdir.glob(f"*.{kind}"), key=lambda p: p.stat().st_mtime, reverse=True)
     if not results:
-        raise ConvertError("変換後のファイルが見つかりませんでした")
+        # match_filter や max_filesize で飛ばされたときは例外にならず、ファイルが無いだけ
+        raise ConvertError("too_long" if (max_seconds or max_bytes) and not failed else "other")
     return results[0]
 
 
-def _clean_error(e: Exception) -> str:
+def cause(e: Exception) -> str:
+    """yt-dlp のエラーの種類（texts.ERRORS のキー）。"""
+    said = clean_error(e).lower()
+    for code, words in _CAUSES:
+        if any(word in said for word in words):
+            return code
+    return "other"
+
+
+def clean_error(e: Exception) -> str:
     msg = re.sub(r"\x1b\[[0-9;]*m", "", str(e))
     return msg.removeprefix("ERROR: ").strip()

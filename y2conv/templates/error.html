@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ t('ページが見つかりません') if code == 404 else code }} · {{ site_name }}{% endblock %}
+{% block main %}
+<section class="band missing">
+<div class="wrap">
+<p class="name">{{ code }}</p>
+<h1>{{ t('ページが見つかりません') if code == 404 else code }}</h1>
+<p class="lead">{{ t('このアドレスのページはありません。') }}</p>
+<p class="go"><a class="button" href="{{ url_for('top') }}">{{ t('{name} のトップへ', name=site_name) }}</a>{% if home %} <a class="more" href="{{ home }}">{{ t('サイト一覧') }}</a>{% endif %}</p>
+</div>
+</section>
+{% endblock %}

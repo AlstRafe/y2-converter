@@ -1,0 +1,52 @@
+"""ライト・ダーク。このホストの全サイトと同じ（Home Page の homepage/__init__.py）。
+
+訪問者がヘッダーのボタンで選ぶまで端末の設定に従う（自動 -> ライト -> ダーク）。
+選んだものは localStorage の "theme" に入り、ホストの全サイトが読む（オリジンが同じ）。
+最初から正しい色で描くようにスクリプトは <head> に直接書き、CSP はこのスクリプトだけをハッシュで許す（security.py）。
+ほかの場所のクリックや Escape で言語メニューも閉じる。
+Home Page のものと 1 文字も変えないこと（変えるとハッシュが別になり、ずれていく）。"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+from html import escape
+
+from y2conv import i18n
+
+THEME_SCRIPT = (
+    '(function(){var d=document,r=d.documentElement,o=["auto","light","dark"],c={light:"#fbfbfa",dark:"#0f0f10"};'
+    'function get(){try{var t=localStorage.getItem("theme");return o.indexOf(t)>0?t:"auto"}'
+    'catch(e){return r.getAttribute("data-theme")||"auto"}}'
+    'function set(t){if(t==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",t);'
+    "d.querySelectorAll('meta[name=\"theme-color\"]').forEach(function(m){"
+    'm.content=c[t==="auto"?(m.media.indexOf("dark")<0?"light":"dark"):t]})}'
+    "set(get());"
+    'd.addEventListener("DOMContentLoaded",function(){var b=d.getElementById("theme");'
+    'if(b)b.addEventListener("click",function(){var t=o[(o.indexOf(get())+1)%3];'
+    'try{if(t==="auto")localStorage.removeItem("theme");else localStorage.setItem("theme",t)}catch(e){}set(t)});'
+    'var l=d.querySelector("details.lang");if(l){d.addEventListener("click",function(e){if(!l.contains(e.target))l.open=false});'
+    'l.addEventListener("keydown",function(e){if(e.key==="Escape"&&l.open){l.open=false;l.querySelector("summary").focus()}})}});'
+    'addEventListener("storage",function(e){if(e.key==="theme"||e.key===null)set(get())})})();'
+)
+THEME_HASH = "'sha256-" + base64.b64encode(hashlib.sha256(THEME_SCRIPT.encode()).digest()).decode() + "'"
+
+_ICONS = {
+    "auto": '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+    "light": '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8'
+    'M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>',
+    "dark": '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+}
+_STATES = {"auto": "自動", "light": "オフ", "dark": "オン"}
+
+
+def button(lang: str) -> str:
+    """ヘッダーのライト/ダークボタン: 全状態のアイコンと文をページに入れておき、
+    今のものだけをスタイルシートで出す（<html data-theme>）。最初の描画から正しい。"""
+    spans = "".join(
+        f'<span class="t-{key}"><svg viewBox="0 0 24 24" aria-hidden="true">{_ICONS[key]}</svg>'
+        f'<span class="words">{escape(i18n.text(lang, "ダークモード {state}", state=i18n.text(lang, state)))}</span></span>'
+        for key, state in _STATES.items()
+    )
+    title = escape(i18n.text(lang, "ダークモード: 自動 → オフ → オン"))
+    return f'<button type="button" class="theme" id="theme" title="{title}">{spans}</button>'

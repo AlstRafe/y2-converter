@@ -1,89 +1,73 @@
-# y2-converter
+# Y2 Converter
 
-YouTube のリンクから **高品質な MP3 / MP4** を出力するツールです。
-y2mate などのコンバーターサイトと同じ「URL を貼る → 画質を選ぶ → ダウンロード」の流れの Web UI と、コマンドライン版があります。
+YouTube のリンクから **高品質な MP3 / MP4** を作るツール。Web のページ（サイト一覧の `/y2`、または自分の PC で `y2conv serve`）とコマンドラインがある。エンジンは [yt-dlp](https://github.com/yt-dlp/yt-dlp)、変換・結合は [ffmpeg](https://ffmpeg.org/)。
 
-エンジンは [yt-dlp](https://github.com/yt-dlp/yt-dlp)、変換・結合は [ffmpeg](https://ffmpeg.org/) です。
+自分の動画か、権利者が許可した動画だけに使うこと。YouTube の利用規約は許可のないダウンロードを認めていない（ページにも常に出している）。
 
 ## 品質
 
-| 形式 | 中身 |
-| --- | --- |
-| **MP3** | YouTube の最高音質の音声ストリームを取得し、ffmpeg (LAME) で **320kbps** (256 / 192 / 128 も選択可) にエンコード。タイトル・投稿者・チャプターなどのメタデータと、サムネイルをカバー画像として埋め込みます。 |
-| **MP4** | 最高解像度の映像 (4K / 8K / 60fps / HDR も対象) と最高音質の音声を別々に取得し、ffmpeg で **再エンコードせずに** 1 つの .mp4 に結合。画質の劣化はありません。解像度の上限 (1080p など) も選べます。 |
-| **MP4 互換性優先** | H.264 + AAC を優先。iPhone / QuickTime / 古いテレビでもそのまま再生できます。YouTube では H.264 が最大 1080p のため、それ以上が必要なら通常モードを使ってください (VP9 / AV1 になります)。 |
+| 形式             | 中身                                                                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MP3              | YouTube の最高音質の音声を取り、ffmpeg（LAME）で 320 kbps（256 / 192 / 128 も可）に。題名・投稿者・チャプターとサムネイル（カバー画像）を埋め込む。 |
+| MP4              | 最高解像度の映像（4K / 8K / 60 fps / HDR も）と最高音質の音声を、再エンコードせずに 1 つの .mp4 に。画質は落ちない。高さの上限も選べる。            |
+| MP4 互換性を優先 | H.264 + AAC を選ぶ。iPhone / QuickTime / 古いテレビでもそのまま再生できる。YouTube の H.264 は 1080p まで。                                         |
 
-> メモ: YouTube 側の音声は元々 AAC 約128kbps / Opus 約160kbps です。320kbps の MP3 は元音源の情報を最大限に残すための設定で、元より音質が上がるわけではありません。
+YouTube の音声は元々 AAC 約 128 kbps / Opus 約 160 kbps。320 kbps は変換で失うものを最小にする設定で、元より良くなるわけではない。
 
-## 必要なもの
+## 自分の PC で動かす
 
-- Python 3.10 以上
-- ffmpeg と ffprobe (`brew install ffmpeg` / `sudo apt install ffmpeg` / `winget install ffmpeg`)
-- [deno](https://deno.com/) (yt-dlp が YouTube を扱うときに使う JavaScript ランタイム。`brew install deno` など)
-
-## インストール
+必要なもの: Python 3.14 以上、ffmpeg と ffprobe（`winget install ffmpeg` / `brew install ffmpeg` / `sudo apt install ffmpeg`）。YouTube のスクリプトを解く deno は `requirements.txt` から入る。
 
 ```bash
 git clone https://github.com/AlstRafe/y2-converter
 cd y2-converter
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python -m venv .venv && .venv\Scripts\activate   # macOS / Linux: source .venv/bin/activate
 pip install -e .
+y2conv serve                                      # http://127.0.0.1:8000 （開いた人が持ち主: 上限なし）
 ```
 
-## Web UI
+コマンドライン:
 
 ```bash
-y2conv serve            # http://127.0.0.1:8000 を開く
-```
-
-1. YouTube の URL を貼り付ける (貼った瞬間に読み込みが始まります)
-2. 「MP3」か「MP4」タブで画質を選んで「変換」
-3. 完了したら「ダウンロード」
-
-Docker でも動きます:
-
-```bash
-docker build -t y2-converter .
-docker run -p 8000:8000 y2-converter
-```
-
-設定 (環境変数):
-
-| 変数 | 既定値 | 内容 |
-| --- | --- | --- |
-| `Y2CONV_WORK_DIR` | `<tmp>/y2conv` | 変換ファイルの一時保存先 |
-| `Y2CONV_FILE_TTL` | `3600` | 変換済みファイルを残す秒数 |
-| `Y2CONV_WORKERS` | `2` | 同時に変換するジョブ数 |
-| `Y2CONV_ANY_SITE` | (なし) | `1` にすると YouTube 以外の URL も受け付ける |
-
-## コマンドライン
-
-```bash
-y2conv "https://www.youtube.com/watch?v=..."                 # MP3 320kbps
-y2conv "https://youtu.be/..." -b 256                         # MP3 256kbps
-y2conv "https://youtu.be/..." -f mp4                         # MP4 最高画質
-y2conv "https://youtu.be/..." -f mp4 -r 1080 --compat        # MP4 1080p, H.264+AAC
+y2conv "https://www.youtube.com/watch?v=..."            # MP3 320 kbps
+y2conv "https://youtu.be/..." -b 256                    # MP3 256 kbps
+y2conv "https://youtu.be/..." -f mp4                    # MP4 最高画質
+y2conv "https://youtu.be/..." -f mp4 -r 1080 --compat   # MP4 1080p、H.264 + AAC
 y2conv "https://youtu.be/..." -f mp4 -o ~/Downloads
 ```
 
-## API
+YouTube の仕様が変わって動かなくなったら `pip install -U "yt-dlp[default,deno]"`。
 
-| メソッド | パス | 内容 |
-| --- | --- | --- |
-| POST | `/api/info` | `{url}` → タイトル、サムネイル、長さ、選べる解像度 |
-| POST | `/api/convert` | `{url, format: "mp3"\|"mp4", bitrate, max_height, compat}` → `{job_id}` |
-| GET | `/api/jobs/{job_id}` | 進捗 (`downloading` / `converting` / `done` / `error`、% / 速度 / 残り時間) |
-| GET | `/api/jobs/{job_id}/file` | 完成ファイル |
+## サイトとして（Home Page の VM）
 
-## テスト
+[Home Page](https://github.com/AlstRafe/home-page) の `sites.toml` に `/y2` として載り、VM では別のプロセス（`deploy/systemd/homepage-y2.service`）で動く。VM の CPU は 1/8 なので、ほかのサイトを止めないように:
+
+- 変換は 1 度に 1 件、プロセスごと優先度を下げる（Nice=19、CPUWeight。ffmpeg も同じ）
+- 訪問者: 動画 20 分まで、MP4 は 1080p まで、1 ファイル 1 GB まで、1 人 1 件、情報の読み込みは 1 分に 6 回まで。持ち主（Home Page にサインインした端末）は無制限
+- できたファイルは 30 分で消す（`instance/work`）。動画の情報は 10 分覚える
+
+| 環境変数                 | 既定値            | 内容                                                         |
+| ------------------------ | ----------------- | ------------------------------------------------------------ |
+| `Y2CONV_VISITORS`        | `limited`         | `off` にすると変換は持ち主だけ（訪問者はページだけ見られる） |
+| `Y2CONV_WORK_DIR`        | `<tmp>/y2conv`    | 変換したファイルの置き場所（サイトとしては `instance/work`） |
+| `Y2CONV_FFMPEG`          | （PATH から探す） | ffmpeg と ffprobe のあるフォルダー                           |
+| `Y2CONV_WORKERS`         | `1`               | 同時に変換する数                                             |
+| `Y2CONV_QUEUE`           | `4`               | 訪問者が待てる数                                             |
+| `Y2CONV_FILE_TTL`        | `1800`            | ファイルを残す秒数                                           |
+| `Y2CONV_VISITOR_SECONDS` | `1200`            | 訪問者が変換できる動画の長さ（秒）                           |
+| `Y2CONV_VISITOR_HEIGHT`  | `1080`            | 訪問者の MP4 の高さの上限                                    |
+
+画面は 4 言語（日本語・韓国語・英語（英国）・繁体字中国語、`lang` クッキーはほかのサイトと共通）、ダーク / ライトもほかのサイトと共通。訳は `y2conv/texts.py`。変更は `changes.json`（リリースノート、`/y2/changes`）に 1 行足す。
+
+## 書式とチェック
+
+[Home Page の共通ルール](https://github.com/AlstRafe/home-page/blob/master/docs/CONVENTIONS.md) と同じ設定ファイル・ツール。
 
 ```bash
-pip install -e ".[dev]"
-pytest
+npm install                                     # 初回だけ（Prettier・ESLint・Playwright）
+npm run format && npm run lint                  # JS・CSS・JSON・Markdown
+uvx ruff@0.17.7 format . && uvx ruff@0.17.7 check .
+uvx taplo@0.9.3 fmt
+python -m unittest discover -s tests            # ffmpeg があれば実際に変換する（見本の動画、YouTube にはつながない）
+python tests/ui/serve.py 5077 & node tests/ui/check.js   # 4 言語 × 360〜1440px × ライト/ダーク
 ```
-
-テストは ffmpeg で生成したサンプル動画をローカル HTTP で配信し、ダウンロード → MP3 320kbps 変換 / MP4 結合までを実際に通します (YouTube には接続しません)。
-
-## 注意
-
-YouTube の利用規約と著作権法を守って使ってください。自分の動画、許可を得た動画、私的利用の範囲での利用を想定しています。YouTube の仕様変更で動かなくなったときは `pip install -U "yt-dlp[default]"` で yt-dlp を更新してください。

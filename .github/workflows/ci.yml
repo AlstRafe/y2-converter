@@ -1,0 +1,89 @@
+# push のたびにテストとスタイルの確認。master に届いたものは 1 分以内に VM が配るので、ここの赤い印は公開前（か直後）
+# の警告。
+name: CI
+
+# push ではどのブランチも（プルリクエストにはそのブランチの最後のコミットの実行が出る）、または手動で。
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Windows のランナーは cp1252 で出力する。ページとメッセージは日本語。
+  PYTHONUTF8: "1"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # 最新の Ubuntu と Python 3.15（VM も 3.15）。Windows は PC。
+        os: [ubuntu-26.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+      # 変換のテストは ffmpeg で作った見本の動画を使う（YouTube にはつながない）
+      - if: runner.os == 'Linux'
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - run: python -m pip install -r requirements.txt
+      - run: python -W error::ResourceWarning -m unittest discover -s tests
+
+  lint:
+    name: Style (Ruff, Prettier, ESLint, Taplo)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false # nothing to install but Ruff and Taplo
+      - run: uvx ruff@0.17.7 check .
+      - run: uvx ruff@0.17.7 format --check .
+      - run: uvx taplo@0.9.3 fmt --check
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
+  browser:
+    name: Browser (4 languages, 360-1440 px, no console errors)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # packages.microsoft.com の apt 源は使わないのに、止まると apt-get update ごと落ちる（2026-12-14 403）
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+      - run: npx playwright install --with-deps chromium
+      - name: Every page in every language and width
+        run: |
+          python tests/ui/serve.py 5077 > serve.log 2>&1 &
+          for i in $(seq 30); do curl -sf -o /dev/null http://127.0.0.1:5077/ && break; sleep 1; done
+          node tests/ui/check.js http://127.0.0.1:5077
+      - if: failure()
+        run: cat serve.log
