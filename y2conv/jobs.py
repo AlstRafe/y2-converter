@@ -31,6 +31,8 @@ from y2conv import core
 
 log = logging.getLogger("y2conv")
 JOB_ID = re.compile(r"[0-9a-f]{32}")
+#: Failures that are this server's, not the visitor's (logged as warnings: they reach the VM's journal and /_ops).
+SERVER_TROUBLE = frozenset({"bot", "network", "ffmpeg", "other"})
 
 
 def _number(name: str, default: int) -> int:
@@ -258,7 +260,9 @@ class Jobs:
             job.status = "done"
         except core.ConvertError as e:
             if e.detail:
-                log.info("y2conv %s: %s", e.code, e.detail)
+                # The server's own trouble (YouTube refusing it, the network) goes to the journal; a visitor's bad
+                # link does not.
+                (log.warning if e.code in SERVER_TROUBLE else log.info)("y2conv %s: %s", e.code, e.detail)
             job.status, job.error = "error", e.code
         except Exception:  # 予期しない失敗も画面に出す（ログに詳しく）
             log.exception("y2conv: 変換に失敗")
