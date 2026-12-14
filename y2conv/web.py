@@ -235,7 +235,7 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
             return failure(e.code, 429)
         except core.ConvertError as e:
             if e.detail:
-                log.info("y2conv info %s: %s", e.code, e.detail)
+                (log.warning if e.code in jobs.SERVER_TROUBLE else log.info)("y2conv info %s: %s", e.code, e.detail)
             return failure(e.code, 422)
         answer = found.to_dict()
         limits = jobs.OWNER if is_owner() else jobs.VISITOR
