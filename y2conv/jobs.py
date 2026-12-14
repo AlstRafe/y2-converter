@@ -3,7 +3,7 @@
 公開の VM は CPU が 1/8 しかなく、ほかのサイト（ニュース、CoreLab、VAL Tracker）と同じ機械で動く。だから:
 
 - 変換は 1 度に ``WORKERS`` 件（既定 1）。残りは順番待ち（訪問者の待ちは ``QUEUE`` 件まで）
-- 訪問者 1 人（アドレス）が持てる仕事は 1 件、長さは ``VISITOR_SECONDS`` 秒、MP4 は ``VISITOR_HEIGHT``p まで、
+- 訪問者 1 人（アドレス）が持てる仕事は 1 件、長さ（切り出すならその長さ）は ``VISITOR_SECONDS`` 秒、MP4 は ``VISITOR_HEIGHT``p まで、
   1 ファイル ``VISITOR_BYTES`` まで。持ち主（Home Page に持ち主としてサインインした端末と、この PC）は無制限
 - できたファイルは ``FILE_TTL`` 秒で消す。起動時には前の回の残りを消す
 - 動画の情報は ``INFO_TTL`` 秒覚えておく（調べるたびに YouTube のスクリプトを解くので重い）
@@ -179,10 +179,15 @@ class Jobs:
         """順番待ちに入れる。上限を超えるものは Busy か core.ConvertError。"""
         self.cleanup()
         known = self.known(url)
+        section = options.get("section")
+        if section and limits.seconds and section[1] - section[0] > limits.seconds:
+            raise core.ConvertError("too_long")  # 長い動画も、切り出す長さが上限内なら変換できる
         if known is not None:
             if known.is_live:
                 raise core.ConvertError("live")
-            if limits.seconds and known.duration and known.duration > limits.seconds:
+            if section and known.duration and section[0] >= known.duration:
+                raise core.ConvertError("bad_option")
+            if not section and limits.seconds and known.duration and known.duration > limits.seconds:
                 raise core.ConvertError("too_long")
         if kind == "mp4" and limits.height:
             height = options.get("max_height")

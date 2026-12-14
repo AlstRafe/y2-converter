@@ -495,6 +495,19 @@ h2 {
   border-color: var(--ink);
   color: var(--bg);
 }
+.field .paste {
+  border-color: var(--edge);
+  border-right: 0;
+  border-radius: 0;
+  background: var(--screen);
+  color: var(--ink);
+  font-weight: 400;
+}
+.field .paste:hover {
+  background: var(--alt);
+  border-color: var(--edge);
+  color: var(--ink);
+}
 .load[aria-busy="true"] button {
   cursor: progress;
 }
@@ -616,6 +629,108 @@ h2 {
 .kinds span {
   font-weight: 700;
 }
+/* Three formats side by side at every width: the names may take two lines on a phone */
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 34rem;
+}
+.kinds span {
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  padding: 0.4rem 0.5rem;
+  text-align: center;
+  white-space: normal;
+}
+.kinds span small {
+  font-size: 0.8rem;
+  font-weight: 400;
+  opacity: 0.8;
+}
+/* A choice with its size below it */
+.chips span {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-block: 0.35rem;
+}
+.chips span b {
+  font-weight: 400;
+}
+.chips span small {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+.chips span small:empty {
+  display: none;
+}
+.chips label.over span {
+  color: var(--soft);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.chips label.over input {
+  cursor: not-allowed;
+}
+/* Cut out a part: folded until asked for */
+.cut {
+  margin-top: 1.25rem;
+}
+.cut summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.cut-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-top: 0.75rem;
+}
+.cut-fields label {
+  display: grid;
+  gap: 0.3rem;
+}
+.cut-fields input {
+  width: 8rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background: var(--screen);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.cut-fields input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+/* Files made on this device, until the server deletes them */
+.made {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.made-title {
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+}
+.made ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.made li {
+  overflow-wrap: anywhere;
+}
+.made .hint {
+  margin: 0;
+  white-space: nowrap;
+}
 .check {
   display: flex;
   align-items: flex-start;
@@ -733,6 +848,25 @@ progress::-moz-progress-bar {
   content: counter(step);
   color: var(--soft);
   font-family: var(--mono);
+}
+
+#how h3 {
+  margin: 2.5rem 0 0.5rem;
+  font-size: 1.1rem;
+}
+.shortcuts {
+  max-width: 48rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.shortcuts li + li {
+  margin-top: 0.5rem;
+}
+.shortcuts code {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
 }
 
 /* Limits: real numbers in big type, a hairline before each */

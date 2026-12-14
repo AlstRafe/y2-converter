@@ -4,30 +4,35 @@
 <div class="wrap hero-grid">
 <div class="intro">
 <h1>{{ site_name }}</h1>
-<p class="lead">{{ t('YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）か MP4（元の画質のまま、最大 8K）を作ります。変換はこのサーバーで行い、できたファイルは 30 分後に消えます。') }}</p>
+<p class="lead">{{ t('YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換はこのサーバーで行い、できたファイルは 30 分後に消えます。') }}</p>
 <p class="tos">{{ t('自分の動画か、権利者が許可した動画だけに使ってください。YouTube の利用規約は、許可のないダウンロードを認めていません。') }}</p>
 </div>
 <div class="screen tool" id="tool" data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/" data-can="{{ 1 if can_convert else 0 }}">
 <script type="application/json" id="words">{{ words|safe }}</script>
 <form class="load" id="load" novalidate>
 <label for="url">{{ t('YouTube のリンク') }}</label>
-<div class="field"><input id="url" name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…" value="{{ start_url }}" required><button type="submit">{{ t('読み込む') }}</button></div>
+<div class="field"><input id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…" value="{{ start_url }}" required><button type="button" class="paste" id="paste" hidden>{{ t('貼り付け') }}</button><button type="submit">{{ t('読み込む') }}</button></div>
 </form>
 <p class="state" id="state" role="status" aria-live="polite" hidden></p>
 <div class="video" id="video" hidden>
 <img class="thumb" id="thumb" alt="" width="320" height="180" hidden>
-<div class="about"><p class="title" id="title"></p><p class="meta" id="meta"></p></div>
+<div class="about"><p class="title" id="title"></p><p class="meta" id="meta"></p><p class="meta"><a class="more" id="thumb-link" href="#" target="_blank" rel="noopener noreferrer" hidden>{{ t('サムネイル画像（最大サイズ）') }} ›</a></p></div>
 </div>
 <form class="choose" id="choose" hidden>
 <fieldset class="kinds">
 <legend>{{ t('形式') }}</legend>
-<label><input type="radio" name="format" value="mp3" checked><span>{{ t('MP3（音声）') }}</span></label>
-<label><input type="radio" name="format" value="mp4"><span>{{ t('MP4（動画）') }}</span></label>
+<label><input type="radio" name="format" value="mp3" checked><span><b>MP3</b><small>{{ t('音声') }}</small></span></label>
+<label><input type="radio" name="format" value="m4a"><span><b>M4A</b><small>{{ t('元の音声のまま') }}</small></span></label>
+<label><input type="radio" name="format" value="mp4"><span><b>MP4</b><small>{{ t('動画') }}</small></span></label>
 </fieldset>
 <fieldset class="option" data-for="mp3">
 <legend>{{ t('音質') }}</legend>
-<div class="chips">{% for kbps in (320, 256, 192, 128) %}<label><input type="radio" name="bitrate" value="{{ kbps }}"{% if loop.first %} checked{% endif %}><span>{{ kbps }} kbps</span></label>{% endfor %}</div>
+<div class="chips" id="bitrates">{% for kbps in (320, 256, 192, 128) %}<label><input type="radio" name="bitrate" value="{{ kbps }}"{% if loop.first %} checked{% endif %}><span><b>{{ kbps }} kbps</b><small></small></span></label>{% endfor %}</div>
 <p class="hint" id="source" hidden></p>
+</fieldset>
+<fieldset class="option" data-for="m4a" hidden>
+<legend>{{ t('音質') }}</legend>
+<p class="hint">{{ t('YouTube の音声（AAC）を再エンコードせずに取り出すので、音質は元のままです。iPhone・Android・Windows・Mac でそのまま再生できます。') }} <span id="m4a-size"></span></p>
 </fieldset>
 <fieldset class="option" data-for="mp4" hidden>
 <legend>{{ t('画質') }}</legend>
@@ -35,6 +40,14 @@
 <label class="check"><input type="checkbox" name="compat"><span>{{ t('互換性を優先（H.264 + AAC、1080p まで）') }}</span></label>
 <p class="hint">{{ t('iPhone の写真アプリや古いテレビで再生できないときに。') }}</p>
 </fieldset>
+<details class="cut" id="cut">
+<summary>{{ t('一部だけ切り出す') }}</summary>
+<div class="cut-fields">
+<label><span>{{ t('始め') }}</span><input id="cut-start" name="start" type="text" inputmode="numeric" placeholder="0:00" autocomplete="off"></label>
+<label><span>{{ t('終わり') }}</span><input id="cut-end" name="end" type="text" inputmode="numeric" placeholder="3:33" autocomplete="off"></label>
+</div>
+<p class="hint" id="cut-note">{{ t('「分:秒」か「時:分:秒」で。MP4 はキーフレームで切るので、数秒ずれることがあります。') }}</p>
+</details>
 <p class="go"><button type="submit" class="button">{{ t('変換する') }}</button> <span class="hint" id="load-note" hidden></span></p>
 </form>
 <div class="job" id="job" hidden>
@@ -43,6 +56,7 @@
 <p class="ready" id="ready" hidden><a class="button" id="download" href="#" download>{{ t('ダウンロード') }}</a> <span class="hint" id="expires"></span></p>
 </div>
 <p class="again" id="again" hidden><button type="button" class="more" id="reset">{{ t('別の動画') }} ›</button></p>
+<div class="made" id="made" hidden><p class="made-title" id="made-title"></p><ul id="made-list"></ul></div>
 </div>
 </div>
 </section>
@@ -52,6 +66,7 @@
 <h2>{{ t('品質') }}</h2>
 <dl class="quality">
 <div><dt>MP3</dt><dd>{{ t('YouTube にある最高音質の音声（AAC 約 128 kbps か Opus 約 160 kbps）を、LAME で 320・256・192・128 kbps の MP3 にします。題名・投稿者・チャプターとサムネイルも埋め込みます。') }}</dd></div>
+<div><dt>M4A</dt><dd>{{ t('YouTube の音声（AAC 約 128 kbps）を再エンコードせずに取り出します。MP3 より音質が落ちず、ファイルも小さくなります。') }}</dd></div>
 <div><dt>MP4</dt><dd>{{ t('いちばん高い解像度の映像（4K・8K・60 fps・HDR も）と音声を、再エンコードせずに 1 つの MP4 にまとめます。画質は YouTube にあるもののままです。') }}</dd></div>
 <div><dt>{{ t('MP4（互換性を優先）') }}</dt><dd>{{ t('H.264 と AAC を選びます。iPhone・QuickTime・古いテレビでもそのまま再生できますが、YouTube の H.264 は 1080p までです。') }}</dd></div>
 </dl>
@@ -64,9 +79,14 @@
 <ol class="steps">
 <li>{{ t('YouTube のアドレス欄か「共有」からリンクをコピーする') }}</li>
 <li>{{ t('上の欄に貼る（貼るとすぐ読み込みます）') }}</li>
-<li>{{ t('MP3 か MP4 と、音質か画質を選んで「変換する」を押す') }}</li>
+<li>{{ t('形式と、音質か画質を選んで「変換する」を押す。一部だけ欲しいときは「一部だけ切り出す」で始めと終わりを入れる') }}</li>
 <li>{{ t('「ダウンロード」を押す。ファイルは 30 分でサーバーから消えます') }}</li>
 </ol>
+<h3>{{ t('もっと早く') }}</h3>
+<ul class="shortcuts">
+<li>{{ t('YouTube のアドレスの「www.youtube.com」を「{host}」に書き換えると、その動画を読み込んだ状態で開きます。', host=shortcut_host) }} <code>{{ shortcut_host }}/watch?v=…</code></li>
+<li>{{ t('スマホではこのページをホーム画面に追加すると、YouTube アプリの「共有」から Y2 Converter を選べます（Android）。') }}</li>
+</ul>
 </div>
 </section>
 

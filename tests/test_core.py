@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests.support import MediaServer, needs_ffmpeg
 from y2conv import core
@@ -34,6 +36,44 @@ class Urls(unittest.TestCase):
             "http://[::1",
         ):
             self.assertFalse(core.is_youtube_url(url), url)
+
+    def test_pasted_text_becomes_a_url(self):
+        watch = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        for text, want in (
+            ("dQw4w9WgXcQ", watch),
+            ("youtube.com/watch?v=dQw4w9WgXcQ", "https://youtube.com/watch?v=dQw4w9WgXcQ"),
+            ("Never Gonna Give You Up https://youtu.be/dQw4w9WgXcQ?si=abc", "https://youtu.be/dQw4w9WgXcQ?si=abc"),
+            ("「https://www.youtube.com/shorts/abcdefghijk」", "https://www.youtube.com/shorts/abcdefghijk"),
+            ("https://evil.com/youtube.com/x", ""),
+            ("nothing here", ""),
+            ("", ""),
+        ):
+            self.assertEqual(core.normalize_url(text), want, text)
+
+    def test_video_id_of(self):
+        for url in (
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10",
+            "https://youtu.be/dQw4w9WgXcQ",
+            "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+            "https://www.youtube.com/live/dQw4w9WgXcQ?si=x",
+        ):
+            self.assertEqual(core.video_id_of(url), "dQw4w9WgXcQ", url)
+        self.assertEqual(core.video_id_of("https://www.youtube.com/watch?v=short"), "")
+
+    def test_sizes(self):
+        formats = [
+            {"ext": "m4a", "acodec": "mp4a", "vcodec": "none", "filesize": 3_000_000},
+            {"ext": "webm", "acodec": "opus", "vcodec": "none", "filesize": 3_500_000},
+            {"height": 1080, "vcodec": "avc1", "acodec": "none", "filesize": 40_000_000},
+            {"height": 1080, "vcodec": "vp9", "acodec": "none", "filesize_approx": 30_000_000},
+            {"height": 720, "vcodec": "avc1", "acodec": "none", "tbr": 1000},
+            {"height": 360, "vcodec": "avc1", "acodec": "mp4a", "filesize": 9_000_000},
+            {"height": 240, "vcodec": "avc1", "acodec": "none"},
+        ]
+        audio, sizes = core.estimate_sizes(formats, 200)
+        self.assertEqual(audio, 3_000_000)
+        self.assertEqual(sizes, {1080: 43_000_000, 720: 28_000_000, 360: 9_000_000})
+        self.assertEqual(list(sizes), [1080, 720, 360])
 
     def test_thumbnail_only_from_youtube(self):
         self.assertEqual(
@@ -69,6 +109,28 @@ class Options(unittest.TestCase):
         self.assertIsNotNone(o["match_filter"]({"duration": 1201, "is_live": False}))
         self.assertIsNotNone(o["match_filter"]({"duration": 10, "is_live": True}))
         self.assertIsNone(core.build_opts("mp3", self.folder)["match_filter"]({"duration": 99999}))
+
+    def test_m4a_keeps_the_audio(self):
+        o = core.build_opts("m4a", self.folder)
+        self.assertTrue(o["format"].startswith("bestaudio[ext=m4a]"))
+        extract = next(p for p in o["postprocessors"] if p["key"] == "FFmpegExtractAudio")
+        self.assertEqual(extract["preferredcodec"], "m4a")
+        self.assertNotIn("preferredquality", extract)
+
+    def test_section(self):
+        o = core.build_opts("mp3", self.folder, max_seconds=60, section=(600.0, 630.0))
+        ranges = list(o["download_ranges"]({}, None))
+        self.assertEqual([(r["start_time"], r["end_time"]) for r in ranges], [(600.0, 630.0)])
+        # 長い動画も、切り出す長さが上限内なら（長さは仕事の側で確かめる）
+        self.assertIsNone(o["match_filter"]({"duration": 3600, "is_live": False}))
+        with self.assertRaises(core.ConvertError):
+            core.build_opts("mp3", self.folder, section=(30.0, 10.0))
+
+    def test_proxy_from_the_environment(self):
+        with mock.patch.dict(os.environ, {"Y2CONV_PROXY": "http://127.0.0.1:40080"}):
+            self.assertEqual(core.build_opts("mp3", self.folder)["proxy"], "http://127.0.0.1:40080")
+        with mock.patch.dict(os.environ, {"Y2CONV_PROXY": ""}):
+            self.assertNotIn("proxy", core.build_opts("mp3", self.folder))
 
     def test_bad_options(self):
         for kind, extra in (("wav", {}), ("mp3", {"bitrate": 999}), ("mp4", {"max_height": 1000})):
@@ -132,6 +194,16 @@ class Convert(unittest.TestCase):
         streams = probe(out)["streams"]
         self.assertLessEqual({"video", "audio"}, {s["codec_type"] for s in streams})
         self.assertEqual([s for s in streams if s["codec_type"] == "video"][0]["height"], 720)
+
+    def test_m4a(self):
+        out = core.convert(self.media.url, "m4a", self.folder)
+        self.assertEqual(out.suffix, ".m4a")
+        audio = [s for s in probe(out)["streams"] if s["codec_type"] == "audio"][0]
+        self.assertEqual(audio["codec_name"], "aac")
+
+    def test_section_is_cut(self):
+        out = core.convert(self.media.url, "mp3", self.folder, section=(1.0, 3.0))
+        self.assertAlmostEqual(float(probe(out)["format"]["duration"]), 2.0, delta=0.5)
 
     def test_too_big_for_a_visitor(self):
         with self.assertRaises(core.ConvertError) as caught:
