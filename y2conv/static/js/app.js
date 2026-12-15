@@ -21,7 +21,6 @@
     ready = $("ready"),
     download = $("download"),
     again = $("again");
-  var canConvert = tool.dataset.can === "1";
   var CHOICE = "y2.choice",
     MADE = "y2.made";
   var current = null; // 読み込んだ動画の情報
@@ -181,14 +180,11 @@
     source.hidden = !info.best_audio_kbps;
     if (info.best_audio_kbps) source.textContent = say("source_kbps", { kbps: info.best_audio_kbps });
 
-    // 画質: 最高（上限があればその高さまで）と、それより低い高さ
-    var limit = info.limits && info.limits.height;
-    var heights = (info.heights || []).filter(function (h) {
-      return !limit || h <= limit;
-    });
+    // 画質: 最高と、それより低い高さ
+    var heights = info.heights || [];
     var box = $("heights");
     box.textContent = "";
-    var top = heights.length ? heights[0] : limit;
+    var top = heights[0];
     chip(box, "", words.best + (top ? " (" + top + "p)" : ""), true, top);
     heights.slice(1).forEach(function (h) {
       if ([2160, 1440, 1080, 720, 480, 360, 240, 144, 4320].indexOf(h) >= 0) chip(box, String(h), h + "p", false, h);
@@ -198,8 +194,7 @@
 
     var button = choose.querySelector("button[type=submit]");
     var note = $("load-note");
-    var tooLong = info.limits && info.limits.seconds && info.duration > info.limits.seconds;
-    var blocked = info.is_live ? say("live") : tooLong ? say("too_long") : !canConvert ? say("owner_only") : "";
+    var blocked = info.is_live ? say("live") : "";
     button.disabled = !!blocked;
     var busy = info.load ? info.load.running + info.load.waiting : 0;
     note.textContent = blocked || (busy ? say("busy", { n: busy }) : "");
@@ -237,12 +232,11 @@
     return end > start ? end - start : null;
   }
 
-  // 選べるものの横に大きさの目安（切り出すなら、その長さの分）。上限を超えるものは選べない。
+  // 選べるものの横に大きさの目安（切り出すなら、その長さの分）。
   function sizes() {
     if (!current) return;
     var span = length();
     var part = span && current.duration ? Math.min(1, span / current.duration) : 1;
-    var limit = current.limits && current.limits.bytes;
     var about = function (bytes) {
       return bytes ? say("about", { size: size(bytes) }) : "";
     };
@@ -252,16 +246,8 @@
     choose.querySelectorAll("input[name=height]").forEach(function (radio) {
       var bytes = (current.sizes || {})[radio.dataset.height];
       bytes = bytes ? bytes * part : 0;
-      var over = !!(limit && bytes > limit);
-      radio.nextElementSibling.lastChild.textContent = over ? say("over_limit", { size: size(limit) }) : about(bytes);
-      radio.disabled = over;
-      radio.parentNode.classList.toggle("over", over);
+      radio.nextElementSibling.lastChild.textContent = about(bytes);
     });
-    var checked = choose.querySelector("input[name=height]:checked");
-    if (checked && checked.disabled) {
-      var free = choose.querySelector("input[name=height]:not(:disabled)");
-      if (free) free.checked = true;
-    }
     $("m4a-size").textContent = current.audio_bytes ? about(current.audio_bytes * part) : "";
   }
 

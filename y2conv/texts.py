@@ -73,10 +73,10 @@ TEXTS: dict[str, dict[str, str]] = {
     "残り {time}": {"ko": "남은 시간 {time}", "en-GB": "{time} left", "zh-TW": "剩餘 {time}"},
     "完成しました": {"ko": "완성했습니다", "en-GB": "Ready", "zh-TW": "完成了"},
     "ダウンロード": {"ko": "다운로드", "en-GB": "Download", "zh-TW": "下載"},
-    "{minutes} 分後にサーバーから消えます": {
-        "ko": "{minutes}분 뒤에 서버에서 지워집니다",
-        "en-GB": "Deleted from the server in {minutes} min",
-        "zh-TW": "{minutes} 分鐘後從伺服器刪除",
+    "{minutes} 分後に消えます。保存してください": {
+        "ko": "{minutes}분 뒤에 지워집니다. 저장해 주세요",
+        "en-GB": "Deleted in {minutes} min. Save it",
+        "zh-TW": "{minutes} 分鐘後刪除，請儲存",
     },
     "今 {n} 件が変換中か順番待ちです": {
         "ko": "지금 {n}건이 변환 중이거나 대기 중입니다",
@@ -159,11 +159,6 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "about {size}",
         "zh-TW": "約 {size}",
     },
-    "このサーバーの上限（{size}）を超えます": {
-        "ko": "이 서버의 한도({size})를 넘습니다",
-        "en-GB": "Over this server's limit ({size})",
-        "zh-TW": "超過這台伺服器的上限（{size}）",
-    },
     "終わりは始まりより後にしてください": {
         "ko": "끝은 시작보다 뒤로 해 주세요",
         "en-GB": "The end must come after the start",
@@ -215,15 +210,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "Live streams cannot be converted. Please try again once it has ended.",
         "zh-TW": "直播中的影片無法轉換，請在結束後再試一次。",
     },
-    "このサーバーで変換できるのは {minutes} 分までの動画です。": {
-        "ko": "이 서버에서 변환할 수 있는 것은 {minutes}분 이하의 동영상입니다.",
-        "en-GB": "This server converts videos of up to {minutes} minutes.",
-        "zh-TW": "這台伺服器只能轉換 {minutes} 分鐘以內的影片。",
-    },
-    "YouTube がこのサーバーからの取得を一時的に止めています。しばらくしてからもう一度試すか、自分の PC で動かしてください。": {
-        "ko": "YouTube가 이 서버에서의 가져오기를 일시적으로 막고 있습니다. 잠시 뒤에 다시 시도하거나, 자신의 PC에서 실행해 주세요.",
-        "en-GB": "YouTube is temporarily refusing requests from this server. Try again later, or run it on your own computer.",
-        "zh-TW": "YouTube 暫時拒絕來自這台伺服器的請求。請稍後再試，或在自己的電腦上執行。",
+    "YouTube が取得を一時的に止めています。しばらくしてからもう一度試してください。": {
+        "ko": "YouTube가 가져오기를 일시적으로 막고 있습니다. 잠시 뒤에 다시 시도해 주세요.",
+        "en-GB": "YouTube is temporarily refusing requests. Try again later.",
+        "zh-TW": "YouTube 暫時拒絕請求。請稍後再試。",
     },
     "YouTube につながりませんでした。少ししてからもう一度試してください。": {
         "ko": "YouTube에 연결하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.",
@@ -285,30 +275,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "First-time setup (fetching the conversion tools)",
         "zh-TW": "首次準備中（正在取得轉換工具）",
     },
-    "サーバーに変換の道具（ffmpeg）がまだ入っていません。": {
-        "ko": "서버에 변환 도구(ffmpeg)가 아직 설치되지 않았습니다.",
-        "en-GB": "The conversion tool (ffmpeg) is not installed on the server yet.",
-        "zh-TW": "伺服器上還沒有安裝轉換工具（ffmpeg）。",
-    },
-    "続けて調べすぎです。1 分ほど待ってください。": {
-        "ko": "너무 연달아 조회했습니다. 1분 정도 기다려 주세요.",
-        "en-GB": "Too many look-ups in a row. Please wait about a minute.",
-        "zh-TW": "查詢太頻繁了，請等約 1 分鐘。",
-    },
-    "変換は 1 人 1 件ずつです。今の変換が終わってからどうぞ。": {
-        "ko": "변환은 한 사람당 1건씩입니다. 지금 변환이 끝난 뒤에 해 주세요.",
-        "en-GB": "One conversion at a time per person. Please wait for the current one to finish.",
-        "zh-TW": "每人一次只能轉換 1 件，請等目前的轉換完成。",
-    },
-    "混み合っています。少ししてからもう一度試してください。": {
-        "ko": "혼잡합니다. 잠시 뒤에 다시 시도해 주세요.",
-        "en-GB": "It is busy right now. Please try again in a little while.",
-        "zh-TW": "目前人多，請稍後再試。",
-    },
-    "このサーバーでの変換は、今は持ち主だけが使えます。自分の PC で動かす方法は下にあります。": {
-        "ko": "이 서버에서의 변환은 지금은 운영자만 쓸 수 있습니다. 자신의 PC에서 실행하는 방법은 아래에 있습니다.",
-        "en-GB": "Converting on this server is for the owner only at the moment. How to run it on your own computer is below.",
-        "zh-TW": "目前只有站長能在這台伺服器上轉換。在自己電腦上執行的方法在下方。",
+    "変換の道具（ffmpeg）が見つかりません。": {
+        "ko": "변환 도구(ffmpeg)를 찾을 수 없습니다.",
+        "en-GB": "The conversion tool (ffmpeg) was not found.",
+        "zh-TW": "找不到轉換工具（ffmpeg）。",
     },
     "ファイルは消えました。もう一度変換してください。": {
         "ko": "파일이 지워졌습니다. 다시 변환해 주세요.",
@@ -366,34 +336,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "zh-TW": "按「下載」。檔案 30 分鐘後會從伺服器刪除",
     },
     # --- 上限 ---
-    "このサーバーでの上限": {"ko": "이 서버의 제한", "en-GB": "Limits on this server", "zh-TW": "這台伺服器的限制"},
-    "このサーバーはほかのサイトと同じ小さな VM で動いているので、変換は 1 度に 1 件ずつ、ほかのサイトより低い優先度で行います。": {
-        "ko": "이 서버는 다른 사이트와 같은 작은 VM에서 돌아가므로, 변환은 한 번에 1건씩 다른 사이트보다 낮은 우선순위로 합니다.",
-        "en-GB": "This server shares a small VM with the other sites, so it converts one video at a time, at a lower priority than the other sites.",
-        "zh-TW": "這台伺服器和其他網站共用一台小型 VM，所以一次只轉換 1 件，優先順序也比其他網站低。",
-    },
     "{minutes} 分": {"ko": "{minutes}분", "en-GB": "{minutes} min", "zh-TW": "{minutes} 分鐘"},
-    "動画の長さ": {"ko": "동영상 길이", "en-GB": "Video length", "zh-TW": "影片長度"},
-    "MP4 の画質": {"ko": "MP4 화질", "en-GB": "MP4 quality", "zh-TW": "MP4 畫質"},
-    "1 件": {"ko": "1건", "en-GB": "1", "zh-TW": "1 件"},
-    "1 人が同時に変換できる数": {
-        "ko": "한 사람이 동시에 변환할 수 있는 수",
-        "en-GB": "Conversions at once per person",
-        "zh-TW": "每人同時可轉換的數量",
-    },
     "30 分": {"ko": "30분", "en-GB": "30 min", "zh-TW": "30 分鐘"},
-    "ファイルを残す時間": {"ko": "파일 보관 시간", "en-GB": "How long the file is kept", "zh-TW": "檔案保留時間"},
-    "上限なしで使うには、自分の PC で動かせます（Python と ffmpeg）。": {
-        "ko": "제한 없이 쓰려면 자신의 PC에서 실행할 수 있습니다 (Python과 ffmpeg).",
-        "en-GB": "To use it without limits, run it on your own computer (Python and ffmpeg).",
-        "zh-TW": "想不受限制地使用，可以在自己的電腦上執行（Python 與 ffmpeg）。",
-    },
-    "手順（GitHub）": {"ko": "설치 방법 (GitHub)", "en-GB": "Instructions (GitHub)", "zh-TW": "步驟（GitHub）"},
-    "持ち主としてサインインしているので、この端末からの変換に上限はありません。": {
-        "ko": "운영자로 로그인되어 있으므로 이 기기에서의 변환에는 제한이 없습니다.",
-        "en-GB": "You are signed in as the owner, so conversions from this device have no limits.",
-        "zh-TW": "你以站長身分登入，所以從這台裝置轉換沒有限制。",
-    },
     # --- 最近の変更・足もと ---
     "最近の変更": {"ko": "최근 변경", "en-GB": "Recent changes", "zh-TW": "最近的變更"},
     "リリースノート": {"ko": "릴리스 노트", "en-GB": "Release notes", "zh-TW": "版本資訊"},
@@ -425,16 +369,11 @@ ERRORS = {
     "private": "非公開やメンバー限定の動画は変換できません。",
     "age": "年齢制限のある動画は変換できません。",
     "live": "生放送中の動画は変換できません。終わってからもう一度試してください。",
-    "too_long": "このサーバーで変換できるのは {minutes} 分までの動画です。",
-    "bot": "YouTube がこのサーバーからの取得を一時的に止めています。しばらくしてからもう一度試すか、自分の PC で動かしてください。",
+    "bot": "YouTube が取得を一時的に止めています。しばらくしてからもう一度試してください。",
     "network": "YouTube につながりませんでした。少ししてからもう一度試してください。",
-    "ffmpeg": "サーバーに変換の道具（ffmpeg）がまだ入っていません。",
+    "ffmpeg": "変換の道具（ffmpeg）が見つかりません。",
     "app_only": "変換は PC アプリ「Hangar」でできます。このサイトのサーバーは YouTube に断られるため変換しません。",
     "tools": "変換の道具（ffmpeg と deno）を取ってこられませんでした。ネットにつながっているか確かめて、もう一度試してください。",
-    "slow_down": "続けて調べすぎです。1 分ほど待ってください。",
-    "one_at_a_time": "変換は 1 人 1 件ずつです。今の変換が終わってからどうぞ。",
-    "queue_full": "混み合っています。少ししてからもう一度試してください。",
-    "owner_only": "このサーバーでの変換は、今は持ち主だけが使えます。自分の PC で動かす方法は下にあります。",
     "gone": "ファイルは消えました。もう一度変換してください。",
     "bad_option": "選んだ形式か画質が正しくありません。",
     "other": "変換できませんでした。別の画質を選ぶか、少ししてからもう一度試してください。",

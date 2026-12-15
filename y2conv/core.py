@@ -50,8 +50,7 @@ _CAUSES = (
     ("age", ("age-restricted", "confirm your age", "inappropriate for some users")),
     ("bot", ("not a bot", "sign in to confirm", "http error 429", "too many requests", "http error 403")),
     ("private", ("private video", "members-only", "join this channel")),
-    ("live", ("live event", "is live", "premieres in", "this live")),
-    ("too_long", ("does not pass filter", "longer than", "larger than max-filesize", "file is larger")),
+    ("live", ("live event", "is live", "premieres in", "this live", "does not pass filter")),
     ("unavailable", ("video unavailable", "not available", "has been removed", "is unavailable", "copyright")),
     ("not_found", ("http error 404", "unsupported url", "incomplete youtube id", "no video formats")),
     ("network", ("timed out", "connection", "name or service", "temporary failure", "unreachable")),
@@ -186,18 +185,10 @@ def _base_opts() -> dict:
     folder = ffmpeg_folder()
     if folder:
         opts["ffmpeg_location"] = folder
-    if proxy():
-        opts["proxy"] = proxy()
     deno = tools.place("deno")
     if deno:  # PC アプリが取ってきた deno（それ以外は yt-dlp が PATH と PyPI の deno から探す）
         opts["js_runtimes"] = {"deno": {"path": str(deno / "deno.exe")}}
     return opts
-
-
-def proxy() -> str | None:
-    """YouTube への通り道（``Y2CONV_PROXY``、例 ``http://127.0.0.1:40080``）。公開の VM では Cloudflare WARP:
-    YouTube はデータセンターのアドレスを「bot」として断る。ffmpeg（切り出し）にも同じものが渡る。"""
-    return os.environ.get("Y2CONV_PROXY") or None
 
 
 def thumbnail_for(video_id: str, found: str | None) -> str | None:
@@ -286,20 +277,14 @@ def build_opts(
     max_height: int | None = None,
     compat: bool = False,
     embed_thumbnail: bool = True,
-    max_seconds: int | None = None,
-    max_bytes: int | None = None,
     section: tuple[float, float] | None = None,
 ) -> dict:
-    """MP3・M4A・MP4 の仕事の yt-dlp の設定。``max_seconds``・``max_bytes``: 公開のサーバーでの上限（無ければ無制限）。
-    ``section``: 切り出す範囲（秒）。上限の長さは、切り出すならその長さで見る（呼ぶ側が確かめる）。"""
+    """MP3・M4A・MP4 の仕事の yt-dlp の設定。``section``: 切り出す範囲（秒）。"""
     opts = _base_opts()
     opts["outtmpl"] = {"default": str(outdir / "%(title).150B [%(id)s].%(ext)s")}
     opts["windowsfilenames"] = True
-    # 生放送は終わらないので取らない。長さの上限は情報を見たあと、ダウンロードの前に確かめる。
-    rule = "!is_live" + (f" & duration <=? {int(max_seconds)}" if max_seconds and not section else "")
-    opts["match_filter"] = yt_dlp.utils.match_filter_func(rule)
-    if max_bytes:
-        opts["max_filesize"] = int(max_bytes)
+    # 生放送は終わらないので取らない
+    opts["match_filter"] = yt_dlp.utils.match_filter_func("!is_live")
     if section:
         start, end = section
         if not (0 <= start < end):
@@ -353,8 +338,6 @@ def convert(
     max_height: int | None = None,
     compat: bool = False,
     embed_thumbnail: bool = True,
-    max_seconds: int | None = None,
-    max_bytes: int | None = None,
     section: tuple[float, float] | None = None,
     progress: ProgressFn | None = None,
 ) -> Path:
@@ -370,8 +353,6 @@ def convert(
         max_height=max_height,
         compat=compat,
         embed_thumbnail=embed_thumbnail,
-        max_seconds=max_seconds,
-        max_bytes=max_bytes,
         section=section,
     )
 
@@ -407,8 +388,8 @@ def convert(
 
     results = sorted(outdir.glob(f"*.{kind}"), key=lambda p: p.stat().st_mtime, reverse=True)
     if not results:
-        # match_filter や max_filesize で飛ばされたときは例外にならず、ファイルが無いだけ
-        raise ConvertError("too_long" if (max_seconds or max_bytes) and not failed else "other")
+        # match_filter で飛ばされたとき（生放送）は例外にならず、ファイルが無いだけ
+        raise ConvertError("live" if not failed else "other")
     return results[0]
 
 

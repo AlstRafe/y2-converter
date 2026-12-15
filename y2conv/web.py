@@ -11,15 +11,14 @@
     GET  /api/jobs/<id>/file                                    -> できたファイル
 
 API の失敗は ``{"error": 種類, "message": 画面の言語の文}``。POST は JSON だけ受け付け、ほかのサイトからの
-リクエスト（Sec-Fetch-Site: cross-site）は断る。訪問者か持ち主かは Home Page のサーバーが付ける印
-（``homepage.visitor``）で見分ける。単独で動かすときは開いた人が持ち主。
+リクエスト（Sec-Fetch-Site: cross-site）は断る。変換するのは持ち主だけ（PC アプリか、自分で動かすサーバー）なので
+上限は無い。公開のサイトは mode "guide" で、API は app_only を返す。
 """
 
 from __future__ import annotations
 
 import gzip
 import hashlib
-import ipaddress
 import json
 import logging
 import threading
@@ -35,7 +34,6 @@ from y2conv.texts import ERRORS
 
 log = logging.getLogger("y2conv")
 
-VISITOR_KEY = "homepage.visitor"
 REPOSITORY = "https://github.com/AlstRafe/y2-converter"
 #: サムネイルは YouTube の画像サーバーから（core.thumbnail_for）。
 CSP = "; ".join(
@@ -137,10 +135,8 @@ def create_app(
     @app.get("/")
     def top():
         lang = g.lang
-        owner = is_owner()
-        limits = jobs.OWNER if owner else jobs.VISITOR
         lines = changes.read(ROOT)[:RECENT]
-        words = {key: say(lang, key, limits) for key in ERRORS}
+        words = {key: say(lang, key) for key in ERRORS}
         words.update(
             {
                 key: i18n.text(lang, ja)
@@ -154,12 +150,11 @@ def create_app(
                     "left": "残り {time}",
                     "done": "完成しました",
                     "download": "ダウンロード",
-                    "expires": "{minutes} 分後にサーバーから消えます",
+                    "expires": "{minutes} 分後に消えます。保存してください",
                     "best": "最高",
                     "source_kbps": "元の音声は約 {kbps} kbps です。320 kbps にしても元より良くはなりませんが、変換で失うものがいちばん少なくなります。",
                     "busy": "今 {n} 件が変換中か順番待ちです",
                     "about": "約 {size}",
-                    "over_limit": "このサーバーの上限（{size}）を超えます",
                     "bad_range": "終わりは始まりより後にしてください",
                     "range_note": "{length} を切り出します",
                     "recent_title": "この端末で最近作ったもの",
@@ -169,14 +164,9 @@ def create_app(
         )
         return render_template(
             "index.html",
-            owner=owner,
-            can_convert=mode != "guide" and (owner or jobs.VISITORS != "off"),
             app_page=(request.environ.get("homepage.home", "").rstrip("/") + APP_PAGE)
             if request.environ.get("homepage.home")
             else APP_RELEASE,
-            limits=limits,
-            visitor_limits=jobs.VISITOR,
-            minutes=(jobs.VISITOR.seconds or 0) // 60,
             words=json.dumps(words, ensure_ascii=False).replace("</", "<\\/"),
             start_url=start_url(),
             shortcut_host=request.host + request.script_root,
@@ -255,24 +245,18 @@ def create_app(
     def info():
         url = _url()
         try:
-            found = queue.info(url, client(), is_owner())
-        except jobs.Busy as e:
-            return failure(e.code, 429)
+            found = queue.info(url)
         except core.ConvertError as e:
             if e.detail:
                 (log.warning if e.code in jobs.SERVER_TROUBLE else log.info)("y2conv info %s: %s", e.code, e.detail)
             return failure(e.code, 422)
         answer = found.to_dict()
-        limits = jobs.OWNER if is_owner() else jobs.VISITOR
-        answer["limits"] = limits.to_dict()
         answer["load"] = queue.load()
         return jsonify(answer)
 
     @app.post("/api/convert")
     def convert():
         url = _url()
-        if not is_owner() and jobs.VISITORS == "off":
-            return failure("owner_only", 403)
         body = _body()
         kind = body.get("format", "mp3")
         bitrate = body.get("bitrate", 320)
@@ -290,9 +274,7 @@ def create_app(
         elif kind == "mp4":
             options.update(max_height=height, compat=body.get("compat") is True)
         try:
-            job = queue.start(url, kind, client(), jobs.OWNER if is_owner() else jobs.VISITOR, **options)
-        except jobs.Busy as e:
-            return failure(e.code, 429)
+            job = queue.start(url, kind, **options)
         except core.ConvertError as e:
             return failure(e.code, 422)
         return jsonify({"id": job.id}), 202
@@ -305,7 +287,7 @@ def create_app(
             return failure("gone", 404)
         state = job.public(queue.ahead(job))
         if job.error:
-            state["message"] = say(g.lang, job.error, jobs.OWNER if is_owner() else jobs.VISITOR)
+            state["message"] = say(g.lang, job.error)
         return jsonify(state)
 
     @app.get("/api/jobs/<job_id>/file")
@@ -321,9 +303,7 @@ def create_app(
 
     @app.get("/api/health")
     def health():
-        return jsonify(
-            {"ok": True, "ffmpeg": core.ffmpeg_available(), "proxy": core.proxy() is not None, "load": queue.load()}
-        )
+        return jsonify({"ok": True, "mode": mode, "ffmpeg": core.ffmpeg_available(), "load": queue.load()})
 
     def _body() -> dict:
         if not request.is_json:
@@ -390,32 +370,13 @@ def _section(body: dict):
     return (float(start), float(end))
 
 
-def is_owner() -> bool:
-    return not request.environ.get(VISITOR_KEY, False)
-
-
-def client() -> str:
-    """訪問者を見分けるアドレス。Caddy の後ろでは X-Forwarded-For の最後（Caddy が付けたもの）。"""
-    remote = request.environ.get("REMOTE_ADDR", "")
-    forwarded = request.headers.get("X-Forwarded-For", "")
-    try:
-        loopback = ipaddress.ip_address(remote).is_loopback
-    except ValueError:
-        loopback = False
-    if loopback and forwarded:
-        return forwarded.split(",")[-1].strip()[:64]
-    return remote
-
-
-def say(lang: str, code: str, limits: jobs.Limits) -> str:
-    minutes = (limits.seconds or jobs.VISITOR_SECONDS) // 60
-    return i18n.text(lang, ERRORS.get(code, ERRORS["other"]), minutes=minutes)
+def say(lang: str, code: str) -> str:
+    return i18n.text(lang, ERRORS.get(code, ERRORS["other"]))
 
 
 def failure(code: str, status: int):
     lang = g.get("lang") or i18n.chosen(request.environ)
-    limits = jobs.OWNER if is_owner() else jobs.VISITOR
-    response = jsonify({"error": code, "message": say(lang, code, limits)})
+    response = jsonify({"error": code, "message": say(lang, code)})
     response.status_code = status
     return response
 

@@ -1,8 +1,8 @@
 """ブラウザーの確認（tests/ui/check.js）用のサーバー: YouTube にはつながず、作りものの情報と変換で答える。
 
-    python tests/ui/serve.py 5077 [--visitor]
+    python tests/ui/serve.py 5077 [--mode pc|guide]
 
-``--visitor``: 公開の名前から来た訪問者として扱う（上限つき）。"""
+``--mode``: PC アプリの中（pc）か公開のサイト（guide）として。既定は自分で動かすサーバー（server）。"""
 
 from __future__ import annotations
 
@@ -54,13 +54,11 @@ def convert(url, kind, folder, progress=None, **options):
 
 def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 5077
-    visitor = "--visitor" in sys.argv
-    app = create_app(runner=jobs.Jobs(Path(tempfile.mkdtemp()), convert=convert, fetch=fetch))
+    mode = sys.argv[sys.argv.index("--mode") + 1] if "--mode" in sys.argv else "server"
+    app = create_app(runner=jobs.Jobs(Path(tempfile.mkdtemp()), convert=convert, fetch=fetch), mode=mode)
     inner = app.wsgi_app
 
     def wrapped(environ, start_response):
-        if visitor:
-            environ["homepage.visitor"] = True
         environ["homepage.home"] = "/"
         return inner(environ, start_response)
 

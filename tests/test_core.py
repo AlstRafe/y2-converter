@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 from tests.support import MediaServer, needs_ffmpeg
 from y2conv import core
@@ -102,13 +100,11 @@ class Options(unittest.TestCase):
         self.assertEqual(o["merge_output_format"], "mp4")
         self.assertIn("[vcodec^=avc]", core.build_opts("mp4", self.folder, max_height=1080, compat=True)["format"])
 
-    def test_limits(self):
-        o = core.build_opts("mp3", self.folder, max_seconds=1200, max_bytes=10)
-        self.assertEqual(o["max_filesize"], 10)
-        self.assertIsNone(o["match_filter"]({"duration": 1200, "is_live": False}))
-        self.assertIsNotNone(o["match_filter"]({"duration": 1201, "is_live": False}))
+    def test_no_limits_but_never_a_live_stream(self):
+        o = core.build_opts("mp3", self.folder)
+        self.assertNotIn("max_filesize", o)
+        self.assertIsNone(o["match_filter"]({"duration": 99999, "is_live": False}))
         self.assertIsNotNone(o["match_filter"]({"duration": 10, "is_live": True}))
-        self.assertIsNone(core.build_opts("mp3", self.folder)["match_filter"]({"duration": 99999}))
 
     def test_m4a_keeps_the_audio(self):
         o = core.build_opts("m4a", self.folder)
@@ -118,19 +114,11 @@ class Options(unittest.TestCase):
         self.assertNotIn("preferredquality", extract)
 
     def test_section(self):
-        o = core.build_opts("mp3", self.folder, max_seconds=60, section=(600.0, 630.0))
+        o = core.build_opts("mp3", self.folder, section=(600.0, 630.0))
         ranges = list(o["download_ranges"]({}, None))
         self.assertEqual([(r["start_time"], r["end_time"]) for r in ranges], [(600.0, 630.0)])
-        # 長い動画も、切り出す長さが上限内なら（長さは仕事の側で確かめる）
-        self.assertIsNone(o["match_filter"]({"duration": 3600, "is_live": False}))
         with self.assertRaises(core.ConvertError):
             core.build_opts("mp3", self.folder, section=(30.0, 10.0))
-
-    def test_proxy_from_the_environment(self):
-        with mock.patch.dict(os.environ, {"Y2CONV_PROXY": "http://127.0.0.1:40080"}):
-            self.assertEqual(core.build_opts("mp3", self.folder)["proxy"], "http://127.0.0.1:40080")
-        with mock.patch.dict(os.environ, {"Y2CONV_PROXY": ""}):
-            self.assertNotIn("proxy", core.build_opts("mp3", self.folder))
 
     def test_bad_options(self):
         for kind, extra in (("wav", {}), ("mp3", {"bitrate": 999}), ("mp4", {"max_height": 1000})):
@@ -204,11 +192,6 @@ class Convert(unittest.TestCase):
     def test_section_is_cut(self):
         out = core.convert(self.media.url, "mp3", self.folder, section=(1.0, 3.0))
         self.assertAlmostEqual(float(probe(out)["format"]["duration"]), 2.0, delta=0.5)
-
-    def test_too_big_for_a_visitor(self):
-        with self.assertRaises(core.ConvertError) as caught:
-            core.convert(self.media.url, "mp4", self.folder, max_bytes=1000)
-        self.assertEqual(caught.exception.code, "too_long")
 
     def test_error_is_clean(self):
         with self.assertRaises(core.ConvertError) as caught:
