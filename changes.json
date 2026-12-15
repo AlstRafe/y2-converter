@@ -2,6 +2,15 @@
   "changes": [
     {
       "day": "2026-12-15",
+      "pr": [6],
+      "kind": "better",
+      "ja": "言語メニューの言語名から括弧書きを外しました（English・中文）。",
+      "ko": "언어 메뉴의 언어 이름에서 괄호 부분을 없앴습니다(English, 中文).",
+      "en-GB": "The language menu now names the languages without brackets: English and 中文.",
+      "zh-TW": "語言選單的語言名稱不再加括號：English、中文。"
+    },
+    {
+      "day": "2026-12-15",
       "pr": [3],
       "kind": "new",
       "ja": "M4A（YouTube の音声を再エンコードせずに）を選べるようにし、動画の一部だけを切り出せるようにしました。画質と音質の横にファイルの大きさの目安を出し、貼り付けボタン、前回の選択の記憶、この端末で最近作ったファイルの一覧、最大サイズのサムネイルへのリンクも足しました。YouTube のアドレスの「www.youtube.com」をこのサイトに書き換えても開けます。",
