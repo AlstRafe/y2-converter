@@ -53,17 +53,18 @@ YouTube の仕様が変わって動かなくなったら `pip install -U "yt-dlp
 - 訪問者: 動画 20 分まで、MP4 は 1080p まで、1 ファイル 1 GB まで、1 人 1 件、情報の読み込みは 1 分に 6 回まで。持ち主（Home Page にサインインした端末）は無制限
 - できたファイルは 30 分で消す（`instance/work`）。動画の情報は 10 分覚える
 
-| 環境変数                 | 既定値            | 内容                                                         |
-| ------------------------ | ----------------- | ------------------------------------------------------------ |
-| `Y2CONV_VISITORS`        | `limited`         | `off` にすると変換は持ち主だけ（訪問者はページだけ見られる） |
-| `Y2CONV_WORK_DIR`        | `<tmp>/y2conv`    | 変換したファイルの置き場所（サイトとしては `instance/work`） |
-| `Y2CONV_FFMPEG`          | （PATH から探す） | ffmpeg と ffprobe のあるフォルダー                           |
-| `Y2CONV_TOOLS`           | （なし）          | PC アプリ（Hangar）: ffmpeg と deno を初回に取ってくる場所   |
-| `Y2CONV_WORKERS`         | `1`               | 同時に変換する数                                             |
-| `Y2CONV_QUEUE`           | `4`               | 訪問者が待てる数                                             |
-| `Y2CONV_FILE_TTL`        | `1800`            | ファイルを残す秒数                                           |
-| `Y2CONV_VISITOR_SECONDS` | `1200`            | 訪問者が変換できる動画の長さ（秒）                           |
-| `Y2CONV_VISITOR_HEIGHT`  | `1080`            | 訪問者の MP4 の高さの上限                                    |
+| 環境変数                 | 既定値            | 内容                                                          |
+| ------------------------ | ----------------- | ------------------------------------------------------------- |
+| `Y2CONV_VISITORS`        | `limited`         | `off` にすると変換は持ち主だけ（訪問者はページだけ見られる）  |
+| `Y2CONV_WORK_DIR`        | `<tmp>/y2conv`    | 変換したファイルの置き場所（サイトとしては `instance/work`）  |
+| `Y2CONV_FFMPEG`          | （PATH から探す） | ffmpeg と ffprobe のあるフォルダー                            |
+| `Y2CONV_MODE`            | `guide`           | サイトとして（hosting.py）: `server` でこのサーバーが変換する |
+| `Y2CONV_TOOLS`           | （なし）          | PC アプリ（Hangar）: ffmpeg と deno を初回に取ってくる場所    |
+| `Y2CONV_WORKERS`         | `1`               | 同時に変換する数                                              |
+| `Y2CONV_QUEUE`           | `4`               | 訪問者が待てる数                                              |
+| `Y2CONV_FILE_TTL`        | `1800`            | ファイルを残す秒数                                            |
+| `Y2CONV_VISITOR_SECONDS` | `1200`            | 訪問者が変換できる動画の長さ（秒）                            |
+| `Y2CONV_VISITOR_HEIGHT`  | `1080`            | 訪問者の MP4 の高さの上限                                     |
 
 画面は 4 言語（日本語・韓国語・英語（英国）・繁体字中国語、`lang` クッキーはほかのサイトと共通）、ダーク / ライトもほかのサイトと共通。訳は `y2conv/texts.py`。変更は `changes.json`（リリースノート、`/y2/changes`）に 1 行足す。
 

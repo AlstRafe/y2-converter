@@ -4,11 +4,10 @@
       "day": "2026-12-15",
       "kind": "new",
       "pr": [5],
-      "app": true,
-      "ja": "PC アプリでは、初めての変換のときに変換の道具（ffmpeg と deno）を取ってきて、それぞれのリリースの値と照らしてから使います。取ってきている間は「初回の準備中」と進み具合を出します。",
-      "ko": "PC 앱에서는 처음 변환할 때 변환 도구(ffmpeg와 deno)를 받아 와서 각 릴리스의 값과 대조한 뒤 사용합니다. 받는 동안에는 ‘처음 한 번만 준비 중’과 진행 상황을 보여 줍니다.",
-      "en-GB": "In the PC app, the first conversion fetches the conversion tools (ffmpeg and deno) and checks them against each release's checksum before use. While they download, it shows “First-time setup” and the progress.",
-      "zh-TW": "在 PC 應用程式中，第一次轉換時會取得轉換工具（ffmpeg 和 deno），並與各自發行版的校驗值核對後才使用。取得期間會顯示「首次準備中」和進度。"
+      "ja": "変換は Windows の PC アプリ「Hangar」でするようにしました。YouTube がデータセンターのサーバーからの取得を断るためで、このサイトのページはアプリのダウンロードへ案内します。アプリでは初めての変換のときに変換の道具（ffmpeg と deno）を取ってきて、リリースの値と照らしてから使います。",
+      "ko": "변환은 Windows PC 앱 ‘Hangar’에서 하도록 바꿨습니다. YouTube가 데이터 센터 서버의 요청을 거부하기 때문이며, 이 사이트의 페이지는 앱 다운로드로 안내합니다. 앱에서는 처음 변환할 때 변환 도구(ffmpeg와 deno)를 받아 와 릴리스의 값과 대조한 뒤 사용합니다.",
+      "en-GB": "Conversion now happens in the Windows PC app “Hangar”, because YouTube refuses servers in data centres; this site's page points to the app's download. The app fetches the conversion tools (ffmpeg and deno) at the first conversion and checks them against each release's checksum.",
+      "zh-TW": "轉換改為在 Windows PC 應用程式「Hangar」中進行，因為 YouTube 會拒絕資料中心伺服器的請求；本網站的頁面會引導到應用程式的下載。應用程式在第一次轉換時取得轉換工具（ffmpeg 和 deno），並與發行版的校驗值核對後才使用。"
     },
     {
       "day": "2026-12-15",
