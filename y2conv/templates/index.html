@@ -4,10 +4,18 @@
 <div class="wrap hero-grid">
 <div class="intro">
 <h1>{{ site_name }}</h1>
-<p class="lead">{{ t('YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換はこのサーバーで行い、できたファイルは 30 分後に消えます。') }}</p>
+{% if mode == "guide" %}<p class="lead">{{ t('YouTube の動画のリンクから、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換は Windows の PC アプリ「Hangar」で、あなたの PC と回線で行います。') }}</p>
+{% elif mode == "pc" %}<p class="lead">{{ t('YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換はこの PC で行い、上限はありません。') }}</p>
+{% else %}<p class="lead">{{ t('YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換はこのサーバーで行い、できたファイルは 30 分後に消えます。') }}</p>{% endif %}
 <p class="tos">{{ t('自分の動画か、権利者が許可した動画だけに使ってください。YouTube の利用規約は、許可のないダウンロードを認めていません。') }}</p>
 </div>
-<div class="screen tool" id="tool" data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/" data-can="{{ 1 if can_convert else 0 }}">
+{% if mode == "guide" %}<div class="screen tool app-only" id="app-only">
+<h2>{{ t('変換は PC アプリで') }}</h2>
+<p>{{ t('YouTube は、データセンターにあるサーバーからの取得を断ります。そのため変換は、Windows の PC アプリ「Hangar」の中で、あなたの PC と回線で行います。') }}</p>
+<p class="go"><a class="button" href="{{ app_page }}">{{ t('PC アプリをダウンロード') }}</a></p>
+<p class="hint">{{ t('Windows 10 / 11、無料。VAL Tracker・CoreLab・NewsBridge も同じアプリに入っています。変換の道具（ffmpeg と deno）は、最初の変換のときに自動で取ってきます。') }}</p>
+</div>
+{% else %}<div class="screen tool" id="tool" data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/" data-can="{{ 1 if can_convert else 0 }}">
 <script type="application/json" id="words">{{ words|safe }}</script>
 <form class="load" id="load" novalidate>
 <label for="url">{{ t('YouTube のリンク') }}</label>
@@ -57,7 +65,7 @@
 </div>
 <p class="again" id="again" hidden><button type="button" class="more" id="reset">{{ t('別の動画') }} ›</button></p>
 <div class="made" id="made" hidden><p class="made-title" id="made-title"></p><ul id="made-list"></ul></div>
-</div>
+</div>{% endif %}
 </div>
 </section>
 
@@ -77,20 +85,22 @@
 <div class="wrap">
 <h2>{{ t('使い方') }}</h2>
 <ol class="steps">
-<li>{{ t('YouTube のアドレス欄か「共有」からリンクをコピーする') }}</li>
+{% if mode == "guide" %}<li>{{ t('PC アプリ「Hangar」をダウンロードして開き、Y2 Converter を選ぶ') }}</li>
+{% endif %}<li>{{ t('YouTube のアドレス欄か「共有」からリンクをコピーする') }}</li>
 <li>{{ t('上の欄に貼る（貼るとすぐ読み込みます）') }}</li>
 <li>{{ t('形式と、音質か画質を選んで「変換する」を押す。一部だけ欲しいときは「一部だけ切り出す」で始めと終わりを入れる') }}</li>
-<li>{{ t('「ダウンロード」を押す。ファイルは 30 分でサーバーから消えます') }}</li>
-</ol>
-<h3>{{ t('もっと早く') }}</h3>
+{% if mode == "server" %}<li>{{ t('「ダウンロード」を押す。ファイルは 30 分でサーバーから消えます') }}</li>
+{% else %}<li>{{ t('「ダウンロード」を押して、保存する場所を選ぶ') }}</li>
+{% endif %}</ol>
+{% if mode == "server" %}<h3>{{ t('もっと早く') }}</h3>
 <ul class="shortcuts">
 <li>{{ t('YouTube のアドレスの「www.youtube.com」を「{host}」に書き換えると、その動画を読み込んだ状態で開きます。', host=shortcut_host) }} <code>{{ shortcut_host }}/watch?v=…</code></li>
 <li>{{ t('スマホではこのページをホーム画面に追加すると、YouTube アプリの「共有」から Y2 Converter を選べます（Android）。') }}</li>
-</ul>
+</ul>{% endif %}
 </div>
 </section>
 
-<section class="band plate" id="limits">
+{% if mode == "server" %}<section class="band plate" id="limits">
 <div class="wrap">
 <h2>{{ t('このサーバーでの上限') }}</h2>
 {% if owner %}<p class="lead">{{ t('持ち主としてサインインしているので、この端末からの変換に上限はありません。') }}</p>{% endif %}
@@ -104,7 +114,7 @@
 </ul>
 <p class="lead">{{ t('上限なしで使うには、自分の PC で動かせます（Python と ffmpeg）。') }} <a class="more" href="{{ repository }}#readme">{{ t('手順（GitHub）') }} ›</a></p>
 </div>
-</section>
+</section>{% endif %}
 
 <section class="band alt" id="recent">
 <div class="wrap">

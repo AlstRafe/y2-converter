@@ -2,6 +2,15 @@
   "changes": [
     {
       "day": "2026-12-15",
+      "kind": "new",
+      "pr": [5],
+      "ja": "変換は Windows の PC アプリ「Hangar」でするようにしました。YouTube がデータセンターのサーバーからの取得を断るためで、このサイトのページはアプリのダウンロードへ案内します。アプリでは初めての変換のときに変換の道具（ffmpeg と deno）を取ってきて、リリースの値と照らしてから使います。",
+      "ko": "변환은 Windows PC 앱 ‘Hangar’에서 하도록 바꿨습니다. YouTube가 데이터 센터 서버의 요청을 거부하기 때문이며, 이 사이트의 페이지는 앱 다운로드로 안내합니다. 앱에서는 처음 변환할 때 변환 도구(ffmpeg와 deno)를 받아 와 릴리스의 값과 대조한 뒤 사용합니다.",
+      "en-GB": "Conversion now happens in the Windows PC app “Hangar”, because YouTube refuses servers in data centres; this site's page points to the app's download. The app fetches the conversion tools (ffmpeg and deno) at the first conversion and checks them against each release's checksum.",
+      "zh-TW": "轉換改為在 Windows PC 應用程式「Hangar」中進行，因為 YouTube 會拒絕資料中心伺服器的請求；本網站的頁面會引導到應用程式的下載。應用程式在第一次轉換時取得轉換工具（ffmpeg 和 deno），並與發行版的校驗值核對後才使用。"
+    },
+    {
+      "day": "2026-12-15",
       "pr": [3],
       "kind": "new",
       "ja": "M4A（YouTube の音声を再エンコードせずに）を選べるようにし、動画の一部だけを切り出せるようにしました。画質と音質の横にファイルの大きさの目安を出し、貼り付けボタン、前回の選択の記憶、この端末で最近作ったファイルの一覧、最大サイズのサムネイルへのリンクも足しました。YouTube のアドレスの「www.youtube.com」をこのサイトに書き換えても開けます。",

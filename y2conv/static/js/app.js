@@ -377,6 +377,10 @@
     if (s.status === "queued") {
       text = s.ahead ? say("queued_n", { n: s.ahead }) : say("queued");
       bar.removeAttribute("value");
+    } else if (s.status === "preparing") {
+      text = say("preparing") + (s.percent != null ? " " + Math.floor(s.percent) + "%" : "");
+      if (s.percent != null) bar.value = s.percent;
+      else bar.removeAttribute("value");
     } else if (s.status === "converting") {
       text = say("converting");
       bar.removeAttribute("value");
