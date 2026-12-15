@@ -19,6 +19,14 @@ VISITOR = {"homepage.visitor": True, "REMOTE_ADDR": "127.0.0.1"}
 KANA = re.compile(r"[ぁ-ヿ]")
 
 
+def in_big5(char: str) -> bool:
+    try:
+        char.encode("cp950")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def fake_info(url: str) -> core.VideoInfo:
     if "live" in url:
         return core.VideoInfo("liveliveliv", "Live", "Ch", None, None, is_live=True)
@@ -269,8 +277,9 @@ class Translations(unittest.TestCase):
             wanted = sorted(re.findall(r"\{\w+\}", ja))
             for lang, text in said.items():
                 self.assertEqual(sorted(re.findall(r"\{\w+\}", text)), wanted, (ja, lang))
-                if lang != "zh-TW":
-                    self.assertIsNone(KANA.search(text), (ja, lang))
+                self.assertIsNone(KANA.search(text), (ja, lang))  # かなも中黒「・」も残さない
+                if lang == "zh-TW":  # 繁体字（Big5）の漢字だけ: 簡体字や日本の新字体を混ぜない
+                    self.assertEqual([c for c in text if re.match(r"[㐀-鿿]", c) and not in_big5(c)], [], ja)
 
 
 class Changes(unittest.TestCase):
