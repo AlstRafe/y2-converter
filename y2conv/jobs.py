@@ -27,12 +27,12 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from y2conv import core
+from y2conv import core, tools
 
 log = logging.getLogger("y2conv")
 JOB_ID = re.compile(r"[0-9a-f]{32}")
 #: Failures that are this server's, not the visitor's (logged as warnings: they reach the VM's journal and /_ops).
-SERVER_TROUBLE = frozenset({"bot", "network", "ffmpeg", "other"})
+SERVER_TROUBLE = frozenset({"bot", "network", "ffmpeg", "tools", "other"})
 
 
 def _number(name: str, default: int) -> int:
@@ -79,7 +79,7 @@ class Job:
     kind: str
     client: str
     title: str = ""
-    status: str = "queued"  # queued / downloading / converting / done / error
+    status: str = "queued"  # queued / preparing / downloading / converting / done / error
     percent: float | None = None
     speed: float | None = None
     eta: int | None = None
@@ -163,6 +163,10 @@ class Jobs:
                 self._asked[client] = recent
                 if len(self._asked) > 1000:
                     self._asked = {key: value for key, value in self._asked.items() if now - value[-1] < 60}
+        try:
+            tools.ensure(("deno",))  # PC アプリの初回: YouTube のスクリプトを解く deno から
+        except tools.ToolError as e:
+            raise core.ConvertError("tools", str(e)) from e
         found = self._fetch(url)
         with self._lock:
             self._info[url] = (time.time(), found)
@@ -245,8 +249,15 @@ class Jobs:
             else:
                 job.status = "converting"
 
+        def preparing(part: float) -> None:
+            job.percent = round(part * 100, 1)
+
         try:
+            if tools.missing():  # PC アプリの初回: ffmpeg（と deno）を取ってくる
+                job.status = "preparing"
+                tools.ensure(progress=preparing)
             job.status = "downloading"
+            job.percent = None
             job.file = self._convert(
                 job.url,
                 job.kind,
@@ -258,6 +269,9 @@ class Jobs:
             )
             job.percent = 100.0
             job.status = "done"
+        except tools.ToolError as e:
+            log.warning("y2conv tools: %s", e)
+            job.status, job.error = "error", "tools"
         except core.ConvertError as e:
             if e.detail:
                 # The server's own trouble (YouTube refusing it, the network) goes to the journal; a visitor's bad

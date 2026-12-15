@@ -58,6 +58,7 @@ YouTube の仕様が変わって動かなくなったら `pip install -U "yt-dlp
 | `Y2CONV_VISITORS`        | `limited`         | `off` にすると変換は持ち主だけ（訪問者はページだけ見られる） |
 | `Y2CONV_WORK_DIR`        | `<tmp>/y2conv`    | 変換したファイルの置き場所（サイトとしては `instance/work`） |
 | `Y2CONV_FFMPEG`          | （PATH から探す） | ffmpeg と ffprobe のあるフォルダー                           |
+| `Y2CONV_TOOLS`           | （なし）          | PC アプリ（Hangar）: ffmpeg と deno を初回に取ってくる場所   |
 | `Y2CONV_WORKERS`         | `1`               | 同時に変換する数                                             |
 | `Y2CONV_QUEUE`           | `4`               | 訪問者が待てる数                                             |
 | `Y2CONV_FILE_TTL`        | `1800`            | ファイルを残す秒数                                           |

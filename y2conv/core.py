@@ -24,6 +24,8 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 import yt_dlp
 
+from y2conv import tools
+
 log = logging.getLogger("y2conv")
 
 MP3_BITRATES = (320, 256, 192, 128)
@@ -111,8 +113,9 @@ def is_youtube_url(url: str) -> bool:
 
 
 def ffmpeg_folder() -> str | None:
-    """ffmpeg・ffprobe のあるフォルダー（``Y2CONV_FFMPEG``、無ければ PATH から探す）。"""
-    return os.environ.get("Y2CONV_FFMPEG") or None
+    """ffmpeg・ffprobe のあるフォルダー（``Y2CONV_FFMPEG``、PC アプリでは取ってきたもの、無ければ PATH から探す）。"""
+    fetched = tools.place("ffmpeg")
+    return os.environ.get("Y2CONV_FFMPEG") or (str(fetched) if fetched else None)
 
 
 def ffmpeg_available() -> bool:
@@ -185,6 +188,9 @@ def _base_opts() -> dict:
         opts["ffmpeg_location"] = folder
     if proxy():
         opts["proxy"] = proxy()
+    deno = tools.place("deno")
+    if deno:  # PC アプリが取ってきた deno（それ以外は yt-dlp が PATH と PyPI の deno から探す）
+        opts["js_runtimes"] = {"deno": {"path": str(deno / "deno.exe")}}
     return opts
 
 

@@ -134,6 +134,7 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
                     "loading": "動画の情報を読み込んでいます（数秒〜30 秒）",
                     "queued": "順番待ち",
                     "queued_n": "順番待ち（前に {n} 件）",
+                    "preparing": "初回の準備中（変換の道具を取ってきています）",
                     "downloading": "ダウンロード中",
                     "converting": "変換中",
                     "left": "残り {time}",

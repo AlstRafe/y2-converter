@@ -230,6 +230,16 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "Could not reach YouTube. Please try again in a moment.",
         "zh-TW": "無法連上 YouTube，請稍後再試。",
     },
+    "変換の道具（ffmpeg と deno）を取ってこられませんでした。ネットにつながっているか確かめて、もう一度試してください。": {
+        "ko": "변환 도구(ffmpeg와 deno)를 받아 오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+        "en-GB": "Could not fetch the conversion tools (ffmpeg and deno). Check that you are online and try again.",
+        "zh-TW": "無法取得轉換工具（ffmpeg 和 deno）。請確認網路連線後再試一次。",
+    },
+    "初回の準備中（変換の道具を取ってきています）": {
+        "ko": "처음 한 번만 준비 중(변환 도구를 받는 중)",
+        "en-GB": "First-time setup (fetching the conversion tools)",
+        "zh-TW": "首次準備中（正在取得轉換工具）",
+    },
     "サーバーに変換の道具（ffmpeg）がまだ入っていません。": {
         "ko": "서버에 변환 도구(ffmpeg)가 아직 설치되지 않았습니다.",
         "en-GB": "The conversion tool (ffmpeg) is not installed on the server yet.",
@@ -374,6 +384,7 @@ ERRORS = {
     "bot": "YouTube がこのサーバーからの取得を一時的に止めています。しばらくしてからもう一度試すか、自分の PC で動かしてください。",
     "network": "YouTube につながりませんでした。少ししてからもう一度試してください。",
     "ffmpeg": "サーバーに変換の道具（ffmpeg）がまだ入っていません。",
+    "tools": "変換の道具（ffmpeg と deno）を取ってこられませんでした。ネットにつながっているか確かめて、もう一度試してください。",
     "slow_down": "続けて調べすぎです。1 分ほど待ってください。",
     "one_at_a_time": "変換は 1 人 1 件ずつです。今の変換が終わってからどうぞ。",
     "queue_full": "混み合っています。少ししてからもう一度試してください。",

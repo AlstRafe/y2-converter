@@ -2,6 +2,16 @@
   "changes": [
     {
       "day": "2026-12-15",
+      "kind": "new",
+      "pr": [5],
+      "app": true,
+      "ja": "PC アプリでは、初めての変換のときに変換の道具（ffmpeg と deno）を取ってきて、それぞれのリリースの値と照らしてから使います。取ってきている間は「初回の準備中」と進み具合を出します。",
+      "ko": "PC 앱에서는 처음 변환할 때 변환 도구(ffmpeg와 deno)를 받아 와서 각 릴리스의 값과 대조한 뒤 사용합니다. 받는 동안에는 ‘처음 한 번만 준비 중’과 진행 상황을 보여 줍니다.",
+      "en-GB": "In the PC app, the first conversion fetches the conversion tools (ffmpeg and deno) and checks them against each release's checksum before use. While they download, it shows “First-time setup” and the progress.",
+      "zh-TW": "在 PC 應用程式中，第一次轉換時會取得轉換工具（ffmpeg 和 deno），並與各自發行版的校驗值核對後才使用。取得期間會顯示「首次準備中」和進度。"
+    },
+    {
+      "day": "2026-12-15",
       "pr": [3],
       "kind": "new",
       "ja": "M4A（YouTube の音声を再エンコードせずに）を選べるようにし、動画の一部だけを切り出せるようにしました。画質と音質の横にファイルの大きさの目安を出し、貼り付けボタン、前回の選択の記憶、この端末で最近作ったファイルの一覧、最大サイズのサムネイルへのリンクも足しました。YouTube のアドレスの「www.youtube.com」をこのサイトに書き換えても開けます。",
