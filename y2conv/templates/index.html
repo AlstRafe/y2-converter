@@ -15,7 +15,7 @@
 <p class="go"><a class="button" href="{{ app_page }}">{{ t('PC アプリをダウンロード') }}</a></p>
 <p class="hint">{{ t('Windows 10 / 11、無料。VAL Tracker・CoreLab・NewsBridge も同じアプリに入っています。変換の道具（ffmpeg と deno）は、最初の変換のときに自動で取ってきます。') }}</p>
 </div>
-{% else %}<div class="screen tool" id="tool" data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/" data-can="{{ 1 if can_convert else 0 }}">
+{% else %}<div class="screen tool" id="tool" data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/">
 <script type="application/json" id="words">{{ words|safe }}</script>
 <form class="load" id="load" novalidate>
 <label for="url">{{ t('YouTube のリンク') }}</label>
@@ -99,22 +99,6 @@
 </ul>{% endif %}
 </div>
 </section>
-
-{% if mode == "server" %}<section class="band plate" id="limits">
-<div class="wrap">
-<h2>{{ t('このサーバーでの上限') }}</h2>
-{% if owner %}<p class="lead">{{ t('持ち主としてサインインしているので、この端末からの変換に上限はありません。') }}</p>{% endif %}
-<p class="lead">{{ t('このサーバーはほかのサイトと同じ小さな VM で動いているので、変換は 1 度に 1 件ずつ、ほかのサイトより低い優先度で行います。') }}</p>
-{% if not can_convert %}<p class="lead">{{ t('このサーバーでの変換は、今は持ち主だけが使えます。自分の PC で動かす方法は下にあります。') }}</p>{% endif %}
-<ul class="facts">
-<li><b>{{ t('{minutes} 分', minutes=minutes) }}</b><span>{{ t('動画の長さ') }}</span></li>
-<li><b>{{ visitor_limits.height }}p</b><span>{{ t('MP4 の画質') }}</span></li>
-<li><b>{{ t('1 件') }}</b><span>{{ t('1 人が同時に変換できる数') }}</span></li>
-<li><b>{{ t('30 分') }}</b><span>{{ t('ファイルを残す時間') }}</span></li>
-</ul>
-<p class="lead">{{ t('上限なしで使うには、自分の PC で動かせます（Python と ffmpeg）。') }} <a class="more" href="{{ repository }}#readme">{{ t('手順（GitHub）') }} ›</a></p>
-</div>
-</section>{% endif %}
 
 <section class="band alt" id="recent">
 <div class="wrap">

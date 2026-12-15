@@ -132,7 +132,7 @@ class JobTests(OnWindows):
             return Path(outdir) / "a.mp3"
 
         queue = jobs.Jobs(self.base / "work", convert=convert)
-        job = jobs.Job(id="a" * 32, url="https://youtu.be/aaaaaaaaaaa", kind="mp3", client="c")
+        job = jobs.Job(id="a" * 32, url="https://youtu.be/aaaaaaaaaaa", kind="mp3")
         fetch = tools.fetch
 
         def fetching(name, progress=None):
@@ -140,18 +140,18 @@ class JobTests(OnWindows):
             return fetch(name, progress)
 
         with web(good()), mock.patch.object(tools, "fetch", side_effect=fetching):
-            queue._run(job, jobs.Limits(), {})
+            queue._run(job, {})
         self.assertEqual(states, ["preparing", "preparing", "downloading"])
         self.assertEqual(job.status, "done")
 
     def test_tools_that_cannot_be_fetched(self):
         queue = jobs.Jobs(self.base / "work", convert=mock.Mock())
-        job = jobs.Job(id="b" * 32, url="https://youtu.be/aaaaaaaaaaa", kind="mp3", client="c")
+        job = jobs.Job(id="b" * 32, url="https://youtu.be/aaaaaaaaaaa", kind="mp3")
         with web({}):
-            queue._run(job, jobs.Limits(), {})
+            queue._run(job, {})
         self.assertEqual((job.status, job.error), ("error", "tools"))
         with web({}), self.assertRaises(core.ConvertError) as caught:
-            queue.info("https://youtu.be/aaaaaaaaaaa", "c", owner=True)
+            queue.info("https://youtu.be/aaaaaaaaaaa")
         self.assertEqual(caught.exception.code, "tools")
 
 

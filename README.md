@@ -45,26 +45,21 @@ Web のページでは、どの形式でも「一部だけ切り出す」・大�
 
 YouTube の仕様が変わって動かなくなったら `pip install -U "yt-dlp[default,deno]"`。
 
-## サイトとして（Home Page の VM）
+## サイトとして（Home Page の VM）と PC アプリ
 
-[Home Page](https://github.com/AlstRafe/home-page) の `sites.toml` に `/y2` として載り、VM では別のプロセス（`deploy/systemd/homepage-y2.service`）で動く。VM の CPU は 1/8 なので、ほかのサイトを止めないように:
+[Home Page](https://github.com/AlstRafe/home-page) の `sites.toml` に `/y2` として載る。YouTube は VM（データセンター）からの取得を bot として断るので、公開のサイトは変換せず、PC アプリ「Hangar」（Home Page の `homepage/desktop.py`）へ案内する（`hosting.py`、mode `guide`）。変換は Hangar の中（mode `pc`）か、自分で動かす `python -m y2conv web`（mode `server`）で、どちらも使うのは持ち主だけなので上限は無い。
 
-- 変換は 1 度に 1 件、プロセスごと優先度を下げる（Nice=19、CPUWeight。ffmpeg も同じ）
-- 訪問者: 動画 20 分まで、MP4 は 1080p まで、1 ファイル 1 GB まで、1 人 1 件、情報の読み込みは 1 分に 6 回まで。持ち主（Home Page にサインインした端末）は無制限
-- できたファイルは 30 分で消す（`instance/work`）。動画の情報は 10 分覚える
+- 変換は 1 度に 1 件、残りは順番待ち。できたファイルは 30 分で消す。動画の情報は 10 分覚える
+- Hangar は初めての変換で ffmpeg と deno を取ってくる（`y2conv/tools.py`、リリースの SHA-256 と照らす）
 
-| 環境変数                 | 既定値            | 内容                                                          |
-| ------------------------ | ----------------- | ------------------------------------------------------------- |
-| `Y2CONV_VISITORS`        | `limited`         | `off` にすると変換は持ち主だけ（訪問者はページだけ見られる）  |
-| `Y2CONV_WORK_DIR`        | `<tmp>/y2conv`    | 変換したファイルの置き場所（サイトとしては `instance/work`）  |
-| `Y2CONV_FFMPEG`          | （PATH から探す） | ffmpeg と ffprobe のあるフォルダー                            |
-| `Y2CONV_MODE`            | `guide`           | サイトとして（hosting.py）: `server` でこのサーバーが変換する |
-| `Y2CONV_TOOLS`           | （なし）          | PC アプリ（Hangar）: ffmpeg と deno を初回に取ってくる場所    |
-| `Y2CONV_WORKERS`         | `1`               | 同時に変換する数                                              |
-| `Y2CONV_QUEUE`           | `4`               | 訪問者が待てる数                                              |
-| `Y2CONV_FILE_TTL`        | `1800`            | ファイルを残す秒数                                            |
-| `Y2CONV_VISITOR_SECONDS` | `1200`            | 訪問者が変換できる動画の長さ（秒）                            |
-| `Y2CONV_VISITOR_HEIGHT`  | `1080`            | 訪問者の MP4 の高さの上限                                     |
+| 環境変数          | 既定値            | 内容                                                          |
+| ----------------- | ----------------- | ------------------------------------------------------------- |
+| `Y2CONV_MODE`     | `guide`           | サイトとして（hosting.py）: `server` でこのサーバーが変換する |
+| `Y2CONV_WORK_DIR` | `<tmp>/y2conv`    | 変換したファイルの置き場所（サイトとしては `instance/work`）  |
+| `Y2CONV_FFMPEG`   | （PATH から探す） | ffmpeg と ffprobe のあるフォルダー                            |
+| `Y2CONV_TOOLS`    | （なし）          | PC アプリ（Hangar）: ffmpeg と deno を初回に取ってくる場所    |
+| `Y2CONV_WORKERS`  | `1`               | 同時に変換する数                                              |
+| `Y2CONV_FILE_TTL` | `1800`            | ファイルを残す秒数                                            |
 
 画面は 4 言語（日本語・韓国語・英語（英国）・繁体字中国語、`lang` クッキーはほかのサイトと共通）、ダーク / ライトもほかのサイトと共通。訳は `y2conv/texts.py`。変更は `changes.json`（リリースノート、`/y2/changes`）に 1 行足す。
 

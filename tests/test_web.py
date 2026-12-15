@@ -14,7 +14,6 @@ from y2conv.texts import ERRORS, TEXTS
 from y2conv.web import create_app
 
 URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-VISITOR = {"homepage.visitor": True, "REMOTE_ADDR": "127.0.0.1"}
 #: 日本語の仮名（訳のページに出てはいけない）
 KANA = re.compile(r"[ぁ-ヿ]")
 
@@ -85,7 +84,7 @@ class Web(unittest.TestCase):
         for lang in i18n.LANGS:
             self.client.set_cookie("lang", lang)
             for path in ("/", "/changes", "/nothing"):
-                page = self.client.get(path, environ_overrides=VISITOR)
+                page = self.client.get(path)
                 self.assertEqual(page.status_code, 404 if path == "/nothing" else 200, (lang, path))
                 html = page.get_data(as_text=True)
                 self.assertIn(f'<html lang="{lang}">', html)
@@ -102,14 +101,10 @@ class Web(unittest.TestCase):
                     for key, said in words.items():
                         self.assertIsNone(KANA.search(said), (lang, key, said))
 
-    def test_tos_note_and_limits_are_on_the_page(self):
-        html = self.client.get("/", environ_overrides=VISITOR).get_data(as_text=True).replace("<wbr>", "")
+    def test_tos_note_is_on_the_page(self):
+        html = self.client.get("/").get_data(as_text=True).replace("<wbr>", "")
         self.assertIn("利用規約", html)
-        self.assertIn("20 分", html)
-        self.assertIn("1080p", html)
-        self.assertNotIn("持ち主としてサインイン", html)
-        owner = self.client.get("/").get_data(as_text=True).replace("<wbr>", "")
-        self.assertIn("持ち主としてサインイン", owner)
+        self.assertNotIn('id="limits"', html)
 
     def test_headers_and_gzip(self):
         page = self.client.get("/", headers={"Accept-Encoding": "gzip"})
@@ -154,10 +149,11 @@ class Web(unittest.TestCase):
     # --- API ---
 
     def test_info(self):
-        answer = self.post("/api/info", {"url": URL}, environ_overrides=VISITOR)
+        answer = self.post("/api/info", {"url": URL})
         self.assertEqual(answer.status_code, 200)
         data = answer.get_json()
-        self.assertEqual((data["title"], data["limits"]["height"]), ("Song", 1080))
+        self.assertEqual(data["title"], "Song")
+        self.assertNotIn("limits", data)
 
     def test_bad_requests(self):
         self.assertEqual(self.post("/api/info", {"url": "https://example.com/v"}).get_json()["error"], "bad_url")
@@ -176,16 +172,17 @@ class Web(unittest.TestCase):
         answer = self.post("/api/info", {"url": "x"})
         self.assertEqual(answer.get_json()["message"], TEXTS[ERRORS["bad_url"]]["en-GB"])
 
-    def test_full_flow_for_a_visitor(self):
-        self.post("/api/info", {"url": URL}, environ_overrides=VISITOR)
-        made = self.post("/api/convert", {"url": URL, "format": "mp4"}, environ_overrides=VISITOR)
+    def test_full_flow(self):
+        self.post("/api/info", {"url": URL})
+        made = self.post("/api/convert", {"url": URL, "format": "mp4"})
         self.assertEqual(made.status_code, 202)
         state = self.wait(made.get_json()["id"])
         self.assertEqual(state["status"], "done")
         self.assertEqual(state["size"], 2048)
         self.assertGreater(state["expires_in"], 0)
         _, kind, options = self.fake.calls[0]
-        self.assertEqual((kind, options["max_height"], options["max_seconds"]), ("mp4", 1080, jobs.VISITOR_SECONDS))
+        self.assertEqual((kind, options["max_height"]), ("mp4", None))
+        self.assertNotIn("max_seconds", options)
         file = self.client.get(f"/api/jobs/{state['id']}/file")
         self.assertEqual((file.status_code, file.mimetype, len(file.get_data())), (200, "video/mp4", 2048))
         self.assertIn("attachment", file.headers["Content-Disposition"])
@@ -205,59 +202,13 @@ class Web(unittest.TestCase):
             answer = self.post("/api/convert", {"url": URL, "start": start, "end": end})
             self.assertEqual(answer.status_code, 400, (start, end))
 
-    def test_a_short_cut_of_a_long_video_is_fine_for_a_visitor(self):
-        self.post("/api/info", {"url": URL + "long"}, environ_overrides=VISITOR)
-        cut = {"url": URL + "long", "start": 3600, "end": 3600 + 300}
-        self.assertEqual(self.post("/api/convert", cut, environ_overrides=VISITOR).status_code, 202)
-        too_long = dict(cut, end=3600 + jobs.VISITOR_SECONDS + 1)
-        other = dict(VISITOR, HTTP_X_FORWARDED_FOR="203.0.113.9")
-        self.assertEqual(self.post("/api/convert", too_long, environ_overrides=other).get_json()["error"], "too_long")
-        past_the_end = dict(cut, start=4 * 3600, end=4 * 3600 + 10)
-        self.assertEqual(self.post("/api/convert", past_the_end, environ_overrides=other).status_code, 422)
-
-    def test_owner_has_no_limits(self):
-        made = self.post("/api/convert", {"url": URL, "format": "mp4"}).get_json()
-        self.wait(made["id"])
-        _, _, options = self.fake.calls[0]
-        self.assertIsNone(options["max_height"])
-        self.assertIsNone(options["max_seconds"])
-
-    def test_visitor_limits(self):
-        self.post("/api/info", {"url": URL + "long"}, environ_overrides=VISITOR)
-        too_long = self.post("/api/convert", {"url": URL + "long"}, environ_overrides=VISITOR)
-        self.assertEqual(too_long.get_json()["error"], "too_long")
-        self.post("/api/info", {"url": URL + "live"}, environ_overrides=VISITOR)
-        self.assertEqual(
-            self.post("/api/convert", {"url": URL + "live"}, environ_overrides=VISITOR).get_json()["error"], "live"
-        )
-        self.fake.hold = 0.3
-        first = self.post("/api/convert", {"url": URL}, environ_overrides=VISITOR)
-        self.assertEqual(first.status_code, 202)
-        again = self.post("/api/convert", {"url": URL}, environ_overrides=VISITOR)
-        self.assertEqual(again.get_json()["error"], "one_at_a_time")
-        other = dict(VISITOR, HTTP_X_FORWARDED_FOR="203.0.113.9")
-        self.assertEqual(self.post("/api/convert", {"url": URL}, environ_overrides=other).status_code, 202)
-        self.wait(first.get_json()["id"])
-
-    def test_info_rate_limit(self):
-        for number in range(jobs.INFO_PER_MINUTE):
-            self.assertEqual(
-                self.post("/api/info", {"url": f"{URL}&t={number}"}, environ_overrides=VISITOR).status_code, 200
-            )
-        self.assertEqual(
-            self.post("/api/info", {"url": URL + "&t=x"}, environ_overrides=VISITOR).get_json()["error"], "slow_down"
-        )
-        self.assertEqual(self.post("/api/info", {"url": URL + "&t=x"}).status_code, 200, "the owner is not limited")
-
-    def test_owner_only_mode(self):
-        saved = jobs.VISITORS
-        jobs.VISITORS = "off"
-        self.addCleanup(setattr, jobs, "VISITORS", saved)
-        self.assertEqual(
-            self.post("/api/convert", {"url": URL}, environ_overrides=VISITOR).get_json()["error"], "owner_only"
-        )
-        self.assertEqual(self.post("/api/convert", {"url": URL}).status_code, 202)
-        self.assertIn('data-can="0"', self.client.get("/", environ_overrides=VISITOR).get_data(as_text=True))
+    def test_a_long_video_a_cut_past_its_end_and_a_live_stream(self):
+        self.post("/api/info", {"url": URL + "long"})
+        self.assertEqual(self.post("/api/convert", {"url": URL + "long"}).status_code, 202)
+        past_the_end = {"url": URL + "long", "start": 4 * 3600, "end": 4 * 3600 + 10}
+        self.assertEqual(self.post("/api/convert", past_the_end).get_json()["error"], "bad_option")
+        self.post("/api/info", {"url": URL + "live"})
+        self.assertEqual(self.post("/api/convert", {"url": URL + "live"}).get_json()["error"], "live")
 
 
 class Translations(unittest.TestCase):

@@ -20,18 +20,14 @@ class Jobs(unittest.TestCase):
         jobs.Jobs(self.work, convert=None, fetch=None)
         self.assertEqual([item.name for item in self.work.iterdir()], ["keep"])
 
-    def test_queue_full_and_order(self):
+    def test_order(self):
         def slow(url, kind, folder, progress=None, **options):
             time.sleep(0.2)
             raise core.ConvertError("other")
 
         runner = jobs.Jobs(self.work, convert=slow, fetch=None)
-        made = [runner.start("u", "mp3", f"c{n}", jobs.VISITOR) for n in range(jobs.QUEUE + jobs.WORKERS)]
-        with self.assertRaises(jobs.Busy) as caught:
-            runner.start("u", "mp3", "late", jobs.VISITOR)
-        self.assertEqual(caught.exception.code, "queue_full")
+        made = [runner.start("u", "mp3") for _ in range(4)]
         self.assertEqual(runner.ahead(made[-1]), len(made) - 1)
-        runner.start("u", "mp3", "owner", jobs.OWNER)  # the owner always gets in
 
     def test_old_files_are_deleted(self):
         def done(url, kind, folder, progress=None, **options):
@@ -40,7 +36,7 @@ class Jobs(unittest.TestCase):
             return folder / "a.mp3"
 
         runner = jobs.Jobs(self.work, convert=done, fetch=None)
-        job = runner.start("u", "mp3", "c", jobs.OWNER)
+        job = runner.start("u", "mp3")
         for _ in range(100):
             if job.status == "done":
                 break
