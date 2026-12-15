@@ -286,3 +286,44 @@ class Changes(unittest.TestCase):
     def test_changes_json(self):
         data = json.loads((ROOT / "changes.json").read_text(encoding="utf-8"))
         self.assertEqual(changes.problems(data), [])
+
+
+class Modes(unittest.TestCase):
+    """Where the copy converts: the public site only guides to the PC app; the PC app converts with no limits."""
+
+    def make(self, mode: str):
+        work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, work, True)
+        return create_app(mode=mode, runner=jobs.Jobs(work, convert=Fake(), fetch=fake_info)).test_client()
+
+    def test_the_public_site_guides_to_the_app(self):
+        client = self.make("guide")
+        page = client.get("/").get_data(as_text=True)
+        self.assertIn('id="app-only"', page)
+        self.assertNotIn('id="tool"', page)
+        self.assertNotIn('id="limits"', page)
+        self.assertIn("https://github.com/AlstRafe/home-page/releases/tag/app", page)
+        under = client.get("/", environ_overrides={"homepage.home": "/"}).get_data(as_text=True)
+        self.assertIn('href="/app"', under)
+        for path in ("/api/info", "/api/convert"):
+            answer = client.post(path, json={"url": "https://youtu.be/aaaaaaaaaaa"})
+            self.assertEqual((answer.status_code, answer.get_json()["error"]), (403, "app_only"))
+        self.assertEqual(client.get("/api/jobs/" + "a" * 32).status_code, 403)
+        self.assertEqual(client.get("/api/health").status_code, 200)
+
+    def test_the_pc_app_converts_without_the_server_notes(self):
+        page = self.make("pc").get("/").get_data(as_text=True)
+        self.assertIn('id="tool"', page)
+        self.assertNotIn('id="limits"', page)
+        self.assertNotIn("30 分でサーバーから消えます", page)
+
+    def test_the_hosted_site_guides_unless_told(self):
+        from unittest import mock
+
+        from y2conv import hosting
+
+        with mock.patch.dict("os.environ", {"Y2CONV_MODE": "", "Y2CONV_WORK_DIR": tempfile.mkdtemp()}):
+            app = hosting.site()["app"]
+        self.assertIn('id="app-only"', app.test_client().get("/").get_data(as_text=True))
+        with self.assertRaises(ValueError):
+            create_app(mode="elsewhere")

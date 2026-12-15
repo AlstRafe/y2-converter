@@ -75,7 +75,20 @@ class VideoIdConverter(BaseConverter):
     regex = r"[A-Za-z0-9_-]{11}"
 
 
-def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | None = None) -> Flask:
+#: どこで変換するか（create_app の ``mode``）:
+#: "server" ここ（自分で動かすサーバー、python -m y2conv web）。"pc" PC アプリ（Home Page の Hangar）の中で、この PC
+#: で。"guide" 公開サイト（VM）: YouTube がデータセンターからの取得を bot として断るので変換せず、PC アプリへ案内する。
+MODES = ("server", "pc", "guide")
+#: PC アプリのダウンロードページ（Home Page の /app）。サイト一覧の外で動くときはリリースのページ。
+APP_PAGE = "/app"
+APP_RELEASE = "https://github.com/AlstRafe/home-page/releases/tag/app"
+
+
+def create_app(
+    mount: str = "", work: Path | None = None, runner: jobs.Jobs | None = None, mode: str = "server"
+) -> Flask:
+    if mode not in MODES:
+        raise ValueError(f"mode: {mode}")
     app = Flask(__name__, static_folder=str(PACKAGE / "static"), template_folder=str(PACKAGE / "templates"))
     app.config.update(
         MAX_CONTENT_LENGTH=16 * 1024,
@@ -116,6 +129,7 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
             "language_menu": i18n.menu(lang),
             "asset": asset,
             "repository": REPOSITORY,
+            "mode": mode,
         }
 
     # --- ページ -------------------------------------------------------------
@@ -134,6 +148,7 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
                     "loading": "動画の情報を読み込んでいます（数秒〜30 秒）",
                     "queued": "順番待ち",
                     "queued_n": "順番待ち（前に {n} 件）",
+                    "preparing": "初回の準備中（変換の道具を取ってきています）",
                     "downloading": "ダウンロード中",
                     "converting": "変換中",
                     "left": "残り {time}",
@@ -155,7 +170,10 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
         return render_template(
             "index.html",
             owner=owner,
-            can_convert=owner or jobs.VISITORS != "off",
+            can_convert=mode != "guide" and (owner or jobs.VISITORS != "off"),
+            app_page=(request.environ.get("homepage.home", "").rstrip("/") + APP_PAGE)
+            if request.environ.get("homepage.home")
+            else APP_RELEASE,
             limits=limits,
             visitor_limits=jobs.VISITOR,
             minutes=(jobs.VISITOR.seconds or 0) // 60,
@@ -225,6 +243,13 @@ def create_app(mount: str = "", work: Path | None = None, runner: jobs.Jobs | No
         return render_template("changes.html", days=days, title=changes.TITLE[lang])
 
     # --- API ----------------------------------------------------------------
+
+    @app.before_request
+    def _app_only():
+        # 公開サイトは YouTube に触れない（案内だけ）: 調べる・変換するは PC アプリで
+        if mode == "guide" and request.path.startswith(("/api/info", "/api/convert", "/api/jobs/")):
+            return failure("app_only", 403)
+        return None
 
     @app.post("/api/info")
     def info():

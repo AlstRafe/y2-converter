@@ -22,8 +22,10 @@ DISALLOW = ("/api/",)
 def site(mount: str = "/y2", host: dict | None = None) -> dict:
     """WSGI の ``app`` と、Home Page のトップに出すもの。``host`` は使わない。"""
     work = os.environ.get("Y2CONV_WORK_DIR") or str(ROOT / "instance" / "work")
+    # 公開サイト（VM）は既定で案内だけ: YouTube は VM（と Cloudflare WARP）を bot として断る。変換は PC アプリで
+    mode = os.environ.get("Y2CONV_MODE") or "guide"
     return {
-        "app": create_app(mount=mount, work=work),
+        "app": create_app(mount=mount, work=work, mode=mode),
         "name": NAME,
         "subtitle": "YouTube を MP3・MP4 に",
         "disallow": DISALLOW,

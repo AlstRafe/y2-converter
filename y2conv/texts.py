@@ -230,6 +230,61 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "Could not reach YouTube. Please try again in a moment.",
         "zh-TW": "無法連上 YouTube，請稍後再試。",
     },
+    "YouTube の動画のリンクから、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換は Windows の PC アプリ「Hangar」で、あなたの PC と回線で行います。": {
+        "ko": "YouTube 동영상 링크로 MP3(최대 320 kbps), M4A(원본 음성 그대로) 또는 MP4(원본 화질 그대로, 최대 8K)를 만듭니다. 변환은 Windows PC 앱 ‘Hangar’에서 여러분의 PC와 회선으로 합니다.",
+        "en-GB": "Makes an MP3 (up to 320 kbps), an M4A (the original audio) or an MP4 (the original quality, up to 8K) from a YouTube link. Conversion happens in the Windows PC app “Hangar”, on your own PC and connection.",
+        "zh-TW": "用 YouTube 影片連結製作 MP3（最高 320 kbps）、M4A（保持原始音訊）或 MP4（保持原畫質，最高 8K）。轉換在 Windows PC 應用程式「Hangar」中，以你的電腦與網路進行。",
+    },
+    "YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換はこの PC で行い、上限はありません。": {
+        "ko": "YouTube 동영상 링크를 붙여 넣으면 MP3(최대 320 kbps), M4A(원본 음성 그대로) 또는 MP4(원본 화질 그대로, 최대 8K)를 만듭니다. 변환은 이 PC에서 하며 제한이 없습니다.",
+        "en-GB": "Paste a YouTube link to make an MP3 (up to 320 kbps), an M4A (the original audio) or an MP4 (the original quality, up to 8K). Conversion happens on this PC, with no limits.",
+        "zh-TW": "貼上 YouTube 影片連結，即可製作 MP3（最高 320 kbps）、M4A（保持原始音訊）或 MP4（保持原畫質，最高 8K）。轉換在這台電腦進行，沒有上限。",
+    },
+    "変換は PC アプリで": {
+        "ko": "변환은 PC 앱에서",
+        "en-GB": "Conversion is in the PC app",
+        "zh-TW": "轉換請用 PC 應用程式",
+    },
+    "YouTube は、データセンターにあるサーバーからの取得を断ります。そのため変換は、Windows の PC アプリ「Hangar」の中で、あなたの PC と回線で行います。": {
+        "ko": "YouTube는 데이터 센터에 있는 서버의 요청을 거부합니다. 그래서 변환은 Windows PC 앱 ‘Hangar’ 안에서 여러분의 PC와 회선으로 합니다.",
+        "en-GB": "YouTube refuses requests from servers in data centres. So conversion happens inside the Windows PC app “Hangar”, on your own PC and connection.",
+        "zh-TW": "YouTube 會拒絕來自資料中心伺服器的請求。因此轉換是在 Windows PC 應用程式「Hangar」中，以你的電腦與網路進行。",
+    },
+    "PC アプリをダウンロード": {
+        "ko": "PC 앱 다운로드",
+        "en-GB": "Download the PC app",
+        "zh-TW": "下載 PC 應用程式",
+    },
+    "Windows 10 / 11、無料。VAL Tracker・CoreLab・NewsBridge も同じアプリに入っています。変換の道具（ffmpeg と deno）は、最初の変換のときに自動で取ってきます。": {
+        "ko": "Windows 10 / 11, 무료. VAL Tracker, CoreLab, NewsBridge도 같은 앱에 들어 있습니다. 변환 도구(ffmpeg와 deno)는 처음 변환할 때 자동으로 받아 옵니다.",
+        "en-GB": "Windows 10 / 11, free. VAL Tracker, CoreLab and NewsBridge are in the same app. The conversion tools (ffmpeg and deno) are fetched automatically at the first conversion.",
+        "zh-TW": "Windows 10 / 11，免費。VAL Tracker、CoreLab、NewsBridge 也在同一個應用程式中。轉換工具（ffmpeg 和 deno）會在第一次轉換時自動取得。",
+    },
+    "PC アプリ「Hangar」をダウンロードして開き、Y2 Converter を選ぶ": {
+        "ko": "PC 앱 ‘Hangar’를 다운로드해 열고 Y2 Converter를 고른다",
+        "en-GB": "Download and open the PC app “Hangar”, then choose Y2 Converter",
+        "zh-TW": "下載並開啟 PC 應用程式「Hangar」，選擇 Y2 Converter",
+    },
+    "「ダウンロード」を押して、保存する場所を選ぶ": {
+        "ko": "‘다운로드’를 누르고 저장할 위치를 고른다",
+        "en-GB": "Press Download and choose where to save it",
+        "zh-TW": "按「下載」並選擇儲存位置",
+    },
+    "変換は PC アプリ「Hangar」でできます。このサイトのサーバーは YouTube に断られるため変換しません。": {
+        "ko": "변환은 PC 앱 ‘Hangar’에서 할 수 있습니다. 이 사이트의 서버는 YouTube에 거부되므로 변환하지 않습니다.",
+        "en-GB": "Conversion is available in the PC app “Hangar”. This site's server does not convert, because YouTube refuses it.",
+        "zh-TW": "可以在 PC 應用程式「Hangar」中轉換。本網站的伺服器會被 YouTube 拒絕，因此不進行轉換。",
+    },
+    "変換の道具（ffmpeg と deno）を取ってこられませんでした。ネットにつながっているか確かめて、もう一度試してください。": {
+        "ko": "변환 도구(ffmpeg와 deno)를 받아 오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+        "en-GB": "Could not fetch the conversion tools (ffmpeg and deno). Check that you are online and try again.",
+        "zh-TW": "無法取得轉換工具（ffmpeg 和 deno）。請確認網路連線後再試一次。",
+    },
+    "初回の準備中（変換の道具を取ってきています）": {
+        "ko": "처음 한 번만 준비 중(변환 도구를 받는 중)",
+        "en-GB": "First-time setup (fetching the conversion tools)",
+        "zh-TW": "首次準備中（正在取得轉換工具）",
+    },
     "サーバーに変換の道具（ffmpeg）がまだ入っていません。": {
         "ko": "서버에 변환 도구(ffmpeg)가 아직 설치되지 않았습니다.",
         "en-GB": "The conversion tool (ffmpeg) is not installed on the server yet.",
@@ -374,6 +429,8 @@ ERRORS = {
     "bot": "YouTube がこのサーバーからの取得を一時的に止めています。しばらくしてからもう一度試すか、自分の PC で動かしてください。",
     "network": "YouTube につながりませんでした。少ししてからもう一度試してください。",
     "ffmpeg": "サーバーに変換の道具（ffmpeg）がまだ入っていません。",
+    "app_only": "変換は PC アプリ「Hangar」でできます。このサイトのサーバーは YouTube に断られるため変換しません。",
+    "tools": "変換の道具（ffmpeg と deno）を取ってこられませんでした。ネットにつながっているか確かめて、もう一度試してください。",
     "slow_down": "続けて調べすぎです。1 分ほど待ってください。",
     "one_at_a_time": "変換は 1 人 1 件ずつです。今の変換が終わってからどうぞ。",
     "queue_full": "混み合っています。少ししてからもう一度試してください。",
