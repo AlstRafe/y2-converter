@@ -1,6 +1,15 @@
 {
   "changes": [
     {
+      "day": "2026-12-16",
+      "pr": [8],
+      "kind": "better",
+      "ja": "PC アプリの起動を速くしました（動画を調べる部品は、最初に動画の URL を入れたときに読み込みます）。",
+      "ko": "PC 앱이 더 빨리 시작됩니다(동영상을 조회하는 부분은 처음 동영상 URL을 넣을 때 불러옵니다).",
+      "en-GB": "The PC app starts faster: the part that looks videos up loads when you first enter a video's address.",
+      "zh-TW": "PC 應用程式啟動更快：查詢影片的部分會在第一次輸入影片網址時才載入。"
+    },
+    {
       "day": "2026-12-15",
       "pr": [6],
       "kind": "better",

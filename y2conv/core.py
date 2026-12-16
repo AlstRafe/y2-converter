@@ -22,11 +22,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
-import yt_dlp
-
 from y2conv import tools
 
 log = logging.getLogger("y2conv")
+
+
+def _yt_dlp():
+    """yt-dlp は最初に動画を調べるときに読み込む（読み込みだけで 0.6 秒・数十 MB。変換しない公開サーバーと、
+    PC アプリの起動を待たせない）。PyInstaller はこの import を見つけて同梱する。"""
+    import yt_dlp
+
+    return yt_dlp
+
 
 MP3_BITRATES = (320, 256, 192, 128)
 MP4_HEIGHTS = (4320, 2160, 1440, 1080, 720, 480, 360, 240, 144)
@@ -200,6 +207,7 @@ def thumbnail_for(video_id: str, found: str | None) -> str | None:
 
 def fetch_info(url: str) -> VideoInfo:
     """題名・サムネイル・長さと、実際に選べる解像度を調べる。"""
+    yt_dlp = _yt_dlp()
     try:
         with yt_dlp.YoutubeDL(_base_opts()) as ydl:
             info = ydl.extract_info(url, download=False)
@@ -280,6 +288,7 @@ def build_opts(
     section: tuple[float, float] | None = None,
 ) -> dict:
     """MP3・M4A・MP4 の仕事の yt-dlp の設定。``section``: 切り出す範囲（秒）。"""
+    yt_dlp = _yt_dlp()
     opts = _base_opts()
     opts["outtmpl"] = {"default": str(outdir / "%(title).150B [%(id)s].%(ext)s")}
     opts["windowsfilenames"] = True
@@ -380,6 +389,7 @@ def convert(
         opts["progress_hooks"] = [_dl_hook]
         opts["postprocessor_hooks"] = [_pp_hook]
 
+    yt_dlp = _yt_dlp()
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             failed = ydl.download([url])
