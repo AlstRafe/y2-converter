@@ -89,9 +89,11 @@ def create_app(
     mode: str = "server",
     keep: Path | None = None,
     opener=None,
+    on_done=None,
 ) -> Flask:
     """``keep``（PC アプリ）: できたファイルを移す保存先（既定はこの PC のダウンロード）。``opener(path, how)``: ファイルを
-    開く（how "open"）か、エクスプローラーで選んだ状態で見せる（"show"）か、フォルダーを開く（"folder"）。"""
+    開く（how "open"）か、エクスプローラーで選んだ状態で見せる（"show"）か、フォルダーを開く（"folder"）。
+    ``on_done(job)``: 変換が終わったら（PC アプリの通知。jobs.Jobs）。"""
     if mode not in MODES:
         raise ValueError(f"mode: {mode}")
     if mode == "pc":
@@ -105,7 +107,7 @@ def create_app(
     )
     app.json.ensure_ascii = False
     app.url_map.converters["video"] = VideoIdConverter
-    queue = runner or jobs.Jobs(work or jobs.default_work(), keep=keep if mode == "pc" else None)
+    queue = runner or jobs.Jobs(work or jobs.default_work(), keep=keep if mode == "pc" else None, on_done=on_done)
     app.extensions["y2conv.jobs"] = queue
     zipped: dict = {}
     zipped_lock = threading.Lock()

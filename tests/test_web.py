@@ -274,8 +274,9 @@ class Modes(unittest.TestCase):
         fake = Fake()
         keep = work / "Downloads"
         opened = []
+        finished = []
         app = create_app(
-            runner=jobs.Jobs(work, convert=fake, fetch=fake_info, keep=keep),
+            runner=jobs.Jobs(work, convert=fake, fetch=fake_info, keep=keep, on_done=finished.append),
             mode="pc",
             keep=keep,
             opener=lambda path, how: opened.append((path, how)),
@@ -291,6 +292,7 @@ class Modes(unittest.TestCase):
             time.sleep(0.02)
         self.assertEqual(state["status"], "done")
         self.assertIsNone(state["expires_in"])
+        self.assertEqual([job.id for job in finished], [job_id])  # PC アプリの通知
         saved = Path(state["saved"])
         self.assertEqual(saved, keep / "Song [dQw4w9WgXcQ] (2).mp3")
         self.assertEqual((keep / "Song [dQw4w9WgXcQ].mp3").read_bytes(), b"old")

@@ -98,9 +98,17 @@ class Job:
 
 class Jobs:
     def __init__(
-        self, work: Path, workers: int = WORKERS, convert=core.convert, fetch=core.fetch_info, keep: Path | None = None
+        self,
+        work: Path,
+        workers: int = WORKERS,
+        convert=core.convert,
+        fetch=core.fetch_info,
+        keep: Path | None = None,
+        on_done=None,
     ):
+        """``on_done(job)``: 仕事が終わったら（完成も失敗も）。PC アプリが Windows の通知を出す。"""
         self.work = Path(work)
+        self.on_done = on_done
         self.keep = Path(keep) if keep else None
         self._convert = convert
         self._fetch = fetch
@@ -235,6 +243,11 @@ class Jobs:
             job.status, job.error = "error", "other"
         finally:
             job.finished = time.time()
+            if self.on_done is not None:
+                try:
+                    self.on_done(job)
+                except Exception:  # 知らせられなくても変換は終わっている
+                    log.exception("y2conv: on_done")
 
     # --- PC アプリ: 保存先と、作ったものの一覧 ----------------------------------
 

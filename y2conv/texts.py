@@ -169,6 +169,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "Cuts out {length}",
         "zh-TW": "將擷取 {length}",
     },
+    "変換が終わりました": {"ko": "변환이 끝났습니다", "en-GB": "Conversion finished", "zh-TW": "轉換完成"},
+    "変換できませんでした": {"ko": "변환하지 못했습니다", "en-GB": "Conversion failed", "zh-TW": "無法轉換"},
     "開く": {"ko": "열기", "en-GB": "Open", "zh-TW": "開啟"},
     "フォルダーで表示": {"ko": "폴더에서 보기", "en-GB": "Show in folder", "zh-TW": "在資料夾中顯示"},
     "フォルダーを開く": {"ko": "폴더 열기", "en-GB": "Open folder", "zh-TW": "開啟資料夾"},
