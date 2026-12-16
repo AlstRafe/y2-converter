@@ -7,10 +7,13 @@
 - できたファイルは ``FILE_TTL`` 秒で消す。起動時には前の回の残りを消す
 - 動画の情報は ``INFO_TTL`` 秒覚えておく（調べるたびに YouTube のスクリプトを解くので重い）
 - 初めての変換では、PC アプリが変換の道具を取ってくる（tools.py、status "preparing"）
+- PC アプリでは（``keep``）、できたファイルをすぐ保存先（既定はダウンロード）に移し、消さない。作ったものは
+  ``made.json`` に覚えておく（新しい順に ``MADE_KEPT`` 件）
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
@@ -43,6 +46,8 @@ WORKERS = max(1, _number("Y2CONV_WORKERS", 1))
 FILE_TTL = _number("Y2CONV_FILE_TTL", 1800)
 INFO_TTL = 600
 INFO_KEPT = 64
+#: PC アプリが覚えておく作ったファイルの数。
+MADE_KEPT = 50
 
 
 @dataclass
@@ -59,6 +64,8 @@ class Job:
     file: Path | None = None
     created: float = field(default_factory=time.time)
     finished: float | None = None
+    #: 保存先に移した（PC アプリ）: 消さない
+    kept: bool = False
 
     @property
     def active(self) -> bool:
@@ -84,13 +91,17 @@ class Job:
             "error": self.error,
             "filename": self.file.name if self.file else None,
             "size": size,
-            "expires_in": left,
+            "expires_in": None if self.kept else left,
+            "saved": str(self.file) if self.kept and self.file else None,
         }
 
 
 class Jobs:
-    def __init__(self, work: Path, workers: int = WORKERS, convert=core.convert, fetch=core.fetch_info):
+    def __init__(
+        self, work: Path, workers: int = WORKERS, convert=core.convert, fetch=core.fetch_info, keep: Path | None = None
+    ):
         self.work = Path(work)
+        self.keep = Path(keep) if keep else None
         self._convert = convert
         self._fetch = fetch
         self._pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="y2conv")
@@ -206,6 +217,8 @@ class Jobs:
                 progress=progress,
                 **options,
             )
+            if self.keep is not None:
+                job.file = self._put_away(job)
             job.percent = 100.0
             job.status = "done"
         except tools.ToolError as e:
@@ -223,6 +236,80 @@ class Jobs:
         finally:
             job.finished = time.time()
 
+    # --- PC アプリ: 保存先と、作ったものの一覧 ----------------------------------
+
+    def _put_away(self, job: Job) -> Path:
+        """できたファイルを保存先に移す（同じ名前があれば「名前 (2).mp3」）。移せなければ作業フォルダーのまま。"""
+        source = job.file
+        assert source is not None and self.keep is not None
+        try:
+            self.keep.mkdir(parents=True, exist_ok=True)
+            target = free_name(self.keep / source.name)
+            shutil.move(str(source), str(target))
+        except OSError as e:
+            log.warning("y2conv: could not save to %s: %s", self.keep, e)
+            return source
+        job.kept = True
+        self._remember(job, target)
+        return target
+
+    @property
+    def _made_file(self) -> Path:
+        return self.work / "made.json"
+
+    def _remember(self, job: Job, path: Path) -> None:
+        with self._lock:
+            items = [item for item in self._read_made() if item.get("path") != str(path)]
+            try:
+                size = path.stat().st_size
+            except OSError:
+                size = None
+            items.insert(
+                0,
+                {
+                    "id": job.id,
+                    "title": job.title,
+                    "kind": job.kind,
+                    "path": str(path),
+                    "size": size,
+                    "at": time.time(),
+                },
+            )
+            try:
+                self.work.mkdir(parents=True, exist_ok=True)
+                temporary = self._made_file.with_suffix(".tmp")
+                temporary.write_text(json.dumps(items[:MADE_KEPT], ensure_ascii=False), encoding="utf-8")
+                temporary.replace(self._made_file)
+            except OSError as e:
+                log.warning("y2conv: could not write %s: %s", self._made_file, e)
+
+    def _read_made(self) -> list[dict]:
+        try:
+            items = json.loads(self._made_file.read_text(encoding="utf-8"))
+        except OSError, ValueError:
+            return []
+        good = []
+        for item in items if isinstance(items, list) else []:
+            if isinstance(item, dict) and isinstance(item.get("path"), str) and JOB_ID.fullmatch(str(item.get("id"))):
+                good.append(item)
+        return good
+
+    def made(self) -> list[dict]:
+        """PC アプリで作ったもの（新しい順）。消えたり移されたりしたファイルは ``exists`` が False。"""
+        with self._lock:
+            items = self._read_made()
+        for item in items:
+            item["name"] = Path(item["path"]).name
+            item["exists"] = Path(item["path"]).is_file()
+        return items
+
+    def made_file(self, made_id: str) -> Path | None:
+        """一覧にある ``made_id`` のファイル（あるときだけ）。一覧に無いパスは決して返さない。"""
+        for item in self.made():
+            if item["id"] == made_id and item["exists"]:
+                return Path(item["path"])
+        return None
+
     def cleanup(self) -> None:
         """``FILE_TTL`` を過ぎた仕事とファイルを消す。"""
         now = time.time()
@@ -233,6 +320,42 @@ class Jobs:
                 self._order.remove(key)
         for key in old:
             shutil.rmtree(self.work / key, ignore_errors=True)
+
+
+def free_name(path: Path) -> Path:
+    """``path`` か、まだ無い「名前 (2).拡張子」「名前 (3).拡張子」…（Windows のエクスプローラーと同じ付け方）。"""
+    if not path.exists():
+        return path
+    for number in range(2, 10000):
+        other = path.with_name(f"{path.stem} ({number}){path.suffix}")
+        if not other.exists():
+            return other
+    return path.with_name(f"{path.stem} ({uuid.uuid4().hex[:8]}){path.suffix}")
+
+
+def downloads() -> Path:
+    """この PC の「ダウンロード」フォルダー（Windows では場所を移していてもその場所）。"""
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        class GUID(ctypes.Structure):
+            _fields_ = [("a", wintypes.DWORD), ("b", wintypes.WORD), ("c", wintypes.WORD), ("d", ctypes.c_ubyte * 8)]
+
+        # FOLDERID_Downloads {374DE290-123F-4565-9164-39C4925E467B}
+        folder_id = GUID(
+            0x374DE290, 0x123F, 0x4565, (ctypes.c_ubyte * 8)(0x91, 0x64, 0x39, 0xC4, 0x92, 0x5E, 0x46, 0x7B)
+        )
+        found = ctypes.c_wchar_p()
+        try:
+            if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(folder_id), 0, None, ctypes.byref(found)) == 0:
+                try:
+                    return Path(found.value or "")
+                finally:
+                    ctypes.windll.ole32.CoTaskMemFree(found)
+        except OSError:
+            pass
+    return Path.home() / "Downloads"
 
 
 def default_work() -> Path:

@@ -55,7 +55,14 @@ def convert(url, kind, folder, progress=None, **options):
 def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 5077
     mode = sys.argv[sys.argv.index("--mode") + 1] if "--mode" in sys.argv else "server"
-    app = create_app(runner=jobs.Jobs(Path(tempfile.mkdtemp()), convert=convert, fetch=fetch), mode=mode)
+    work = Path(tempfile.mkdtemp())
+    keep = work / "Downloads" if mode == "pc" else None  # PC アプリ: 保存先は作りもの、開くのは記録だけ
+    app = create_app(
+        runner=jobs.Jobs(work, convert=convert, fetch=fetch, keep=keep),
+        mode=mode,
+        keep=keep,
+        opener=lambda path, how: print(f"open {how}: {path}", flush=True),
+    )
     inner = app.wsgi_app
 
     def wrapped(environ, start_response):

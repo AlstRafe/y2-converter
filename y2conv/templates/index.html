@@ -15,7 +15,7 @@
 <p class="go"><a class="button" href="{{ app_page }}">{{ t('PC アプリをダウンロード') }}</a></p>
 <p class="hint">{{ t('Windows 10 / 11、無料。VAL Tracker・CoreLab・NewsBridge も同じアプリに入っています。変換の道具（ffmpeg と deno）は、最初の変換のときに自動で取ってきます。') }}</p>
 </div>
-{% else %}<div class="screen tool" id="tool" data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/">
+{% else %}<div class="screen tool" id="tool" data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/"{% if mode == "pc" %} data-made="{{ request.script_root }}/api/made" data-folder="{{ request.script_root }}/api/folder/open"{% endif %}>
 <script type="application/json" id="words">{{ words|safe }}</script>
 <form class="load" id="load" novalidate>
 <label for="url">{{ t('YouTube のリンク') }}</label>
@@ -61,10 +61,11 @@
 <div class="job" id="job" hidden>
 <progress id="bar" max="100"></progress>
 <p class="job-state" id="job-state" role="status" aria-live="polite"></p>
-<p class="ready" id="ready" hidden><a class="button" id="download" href="#" download>{{ t('ダウンロード') }}</a> <span class="hint" id="expires"></span></p>
+{% if mode == "pc" %}<p class="ready" id="ready" hidden><button type="button" class="button" id="open-file">{{ t('開く') }}</button> <button type="button" class="more" id="show-file">{{ t('フォルダーで表示') }}</button> <span class="hint" id="expires"></span></p>
+{% else %}<p class="ready" id="ready" hidden><a class="button" id="download" href="#" download>{{ t('ダウンロード') }}</a> <span class="hint" id="expires"></span></p>{% endif %}
 </div>
 <p class="again" id="again" hidden><button type="button" class="more" id="reset">{{ t('別の動画') }} ›</button></p>
-<div class="made" id="made" hidden><p class="made-title" id="made-title"></p><ul id="made-list"></ul></div>
+<div class="made" id="made" hidden><p class="made-title" id="made-title"></p><ul id="made-list"></ul>{% if mode == "pc" %}<p class="hint made-folder"><span>{{ t('保存先') }}: <span id="made-folder"></span></span> <button type="button" class="more" id="open-folder">{{ t('フォルダーを開く') }} ›</button></p>{% endif %}</div>
 </div>{% endif %}
 </div>
 </section>
@@ -90,6 +91,7 @@
 <li>{{ t('上の欄に貼る（貼るとすぐ読み込みます）') }}</li>
 <li>{{ t('形式と、音質か画質を選んで「変換する」を押す。一部だけ欲しいときは「一部だけ切り出す」で始めと終わりを入れる') }}</li>
 {% if mode == "server" %}<li>{{ t('「ダウンロード」を押す。ファイルは 30 分でサーバーから消えます') }}</li>
+{% elif mode == "pc" %}<li>{{ t('できたファイルは「ダウンロード」フォルダーに保存されます。「開く」ですぐ再生でき、下の一覧から前に作ったものも開けます') }}</li>
 {% else %}<li>{{ t('「ダウンロード」を押して、保存する場所を選ぶ') }}</li>
 {% endif %}</ol>
 {% if mode == "server" %}<h3>{{ t('もっと早く') }}</h3>

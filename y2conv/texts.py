@@ -169,6 +169,22 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "Cuts out {length}",
         "zh-TW": "將擷取 {length}",
     },
+    "開く": {"ko": "열기", "en-GB": "Open", "zh-TW": "開啟"},
+    "フォルダーで表示": {"ko": "폴더에서 보기", "en-GB": "Show in folder", "zh-TW": "在資料夾中顯示"},
+    "フォルダーを開く": {"ko": "폴더 열기", "en-GB": "Open folder", "zh-TW": "開啟資料夾"},
+    "保存先": {"ko": "저장 위치", "en-GB": "Saved to", "zh-TW": "儲存位置"},
+    "保存しました": {"ko": "저장했습니다", "en-GB": "Saved", "zh-TW": "已儲存"},
+    "保存したファイル": {"ko": "저장한 파일", "en-GB": "Saved files", "zh-TW": "已儲存的檔案"},
+    "移動か削除されています": {
+        "ko": "이동되었거나 삭제되었습니다",
+        "en-GB": "Moved or deleted",
+        "zh-TW": "已移動或刪除",
+    },
+    "できたファイルは「ダウンロード」フォルダーに保存されます。「開く」ですぐ再生でき、下の一覧から前に作ったものも開けます": {
+        "ko": "만든 파일은 ‘다운로드’ 폴더에 저장됩니다. ‘열기’로 바로 재생할 수 있고, 아래 목록에서 전에 만든 파일도 열 수 있습니다",
+        "en-GB": "Finished files are saved in your Downloads folder. “Open” plays one straight away, and the list below opens the ones you made before",
+        "zh-TW": "完成的檔案會儲存在「下載」資料夾。按「開啟」即可播放，也能從下方列表開啟之前製作的檔案",
+    },
     "この端末で最近作ったもの": {
         "ko": "이 기기에서 최근에 만든 파일",
         "en-GB": "Made on this device recently",
