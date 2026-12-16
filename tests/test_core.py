@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -197,3 +198,12 @@ class Convert(unittest.TestCase):
         with self.assertRaises(core.ConvertError) as caught:
             core.convert("http://127.0.0.1:9/nothing.mp4", "mp3", self.folder)
         self.assertIn(caught.exception.code, ("network", "other", "not_found"))
+
+
+class Startup(unittest.TestCase):
+    def test_the_site_starts_without_yt_dlp_and_reads_it_when_a_video_is_looked_up(self):
+        # 0.6 秒・数十 MB の読み込みは、変換しない公開サーバーと PC アプリの起動に要らない
+        code = "import sys, y2conv.web; print('yt_dlp' in sys.modules)"
+        started = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+        self.assertEqual(started.stdout.strip(), "False")
+        self.assertTrue(hasattr(core._yt_dlp(), "YoutubeDL"))
