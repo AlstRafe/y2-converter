@@ -470,6 +470,100 @@
       });
   }
 
+  // PC アプリ: まとめて変換。リンクを動画に広げ（/api/batch）、1 本ずつ順番待ちに入れ、それぞれの進み具合を出す
+  function batchOnPc() {
+    var form = $("batch-form"),
+      list = $("batch-list"),
+      note = $("batch-note");
+    if (!form) return;
+    var rows = [];
+    function label(row, s) {
+      var name = (s && (s.filename || s.title)) || row.title || row.url;
+      var text = say(s ? s.status : "queued");
+      if (s && s.status === "downloading" && s.percent != null) text += " " + Math.floor(s.percent) + "%";
+      if (s && s.status === "done") text = say("saved");
+      if (s && s.status === "error") text = s.message || say("other");
+      row.li.textContent = name + " · " + text;
+      row.li.className = s ? s.status : "";
+    }
+    function watch() {
+      var open = rows.filter(function (row) {
+        return row.id && !row.over;
+      });
+      note.textContent = say("batch_done", {
+        done: rows.filter(function (row) {
+          return row.over;
+        }).length,
+        n: rows.length,
+      });
+      if (!open.length) {
+        made();
+        return;
+      }
+      Promise.all(
+        open.map(function (row) {
+          return fetch(tool.dataset.jobs + encodeURIComponent(row.id))
+            .then(answer)
+            .then(function (s) {
+              label(row, s);
+              if (s.status === "done" || s.status === "error") {
+                row.over = true;
+                if (s.status === "done") made();
+              }
+            })
+            .catch(function () {
+              row.over = true;
+            });
+        }),
+      ).then(function () {
+        setTimeout(
+          watch,
+          open.every(function (row) {
+            return row.over;
+          })
+            ? 0
+            : 1000,
+        );
+      });
+    }
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var kind = form.querySelector("input[name=batch-format]:checked").value;
+      note.textContent = say("loading");
+      post(tool.dataset.batch, { text: $("batch-text").value })
+        .then(function (data) {
+          list.textContent = "";
+          list.hidden = false;
+          rows = data.videos.map(function (video) {
+            var li = document.createElement("li");
+            list.append(li);
+            var row = { url: video.url, title: video.title, li: li };
+            label(row, null);
+            return row;
+          });
+          note.textContent = say("batch_found", { n: rows.length });
+          // 順に入れる（サーバーの順番待ちが 1 本ずつ変換する）
+          return rows.reduce(function (chain, row) {
+            return chain.then(function () {
+              var body = { url: row.url, format: kind, bitrate: 320 };
+              return post(tool.dataset.convert, body)
+                .then(function (made) {
+                  row.id = made.id;
+                })
+                .catch(function (error) {
+                  row.over = true;
+                  label(row, { status: "error", message: error && error.message });
+                });
+            });
+          }, Promise.resolve());
+        })
+        .then(watch)
+        .catch(function (error) {
+          note.textContent = (error && error.message) || "";
+        });
+    });
+  }
+
   // この端末で最近作ったもの（サーバーから消えるまで、5 件まで）
   function made() {
     if (pc) return madeOnPc();
@@ -539,6 +633,19 @@
     $("show-file").addEventListener("click", function () {
       if (lastMade) openMade(lastMade, "show");
     });
+    var pick = $("choose-folder");
+    if (pick)
+      pick.addEventListener("click", function () {
+        post(tool.dataset.choose, {})
+          .then(function (data) {
+            if (data.changed) show(say("folder_changed"));
+            made();
+          })
+          .catch(function (error) {
+            show((error && error.message) || "", "error");
+          });
+      });
+    batchOnPc();
     $("open-folder").addEventListener("click", function () {
       post(tool.dataset.folder, {}).catch(function (error) {
         show((error && error.message) || "", "error");

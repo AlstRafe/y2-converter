@@ -2,6 +2,15 @@
   "changes": [
     {
       "day": "2026-12-17",
+      "pr": [10],
+      "kind": "new",
+      "ja": "PC アプリに「まとめて変換」を足しました。リンクを複数行で貼るか再生リストのリンクを貼ると、中の動画を順に変換して保存します（200 本まで）。保存先もアプリの中で変えられます。",
+      "ko": "PC 앱에 ‘한꺼번에 변환’을 추가했습니다. 링크를 여러 줄로 붙이거나 재생목록 링크를 붙이면 안의 동영상을 차례로 변환해 저장합니다(200개까지). 저장 위치도 앱 안에서 바꿀 수 있습니다.",
+      "en-GB": "The PC app can now convert several videos at once: paste links one per line, or a playlist link, and each video is converted and saved in turn (up to 200). You can also change the save folder inside the app.",
+      "zh-TW": "PC 應用程式新增「批次轉換」：每行貼一個連結，或貼上播放清單連結，就會依序轉換並儲存其中的影片（最多 200 部）。也能在應用程式中變更儲存位置。"
+    },
+    {
+      "day": "2026-12-17",
       "pr": [9],
       "kind": "new",
       "ja": "PC アプリでは、できたファイルを毎回保存先を選ばずに「ダウンロード」フォルダーへ保存し、消さないようにしました。「開く」ですぐ再生でき、「保存したファイル」の一覧から前に作ったものを開いたり、フォルダーで表示したりできます。",

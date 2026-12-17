@@ -90,10 +90,13 @@ def create_app(
     keep: Path | None = None,
     opener=None,
     on_done=None,
+    pick_folder=None,
+    playlist=core.playlist_videos,
 ) -> Flask:
     """``keep``（PC アプリ）: できたファイルを移す保存先（既定はこの PC のダウンロード）。``opener(path, how)``: ファイルを
     開く（how "open"）か、エクスプローラーで選んだ状態で見せる（"show"）か、フォルダーを開く（"folder"）。
-    ``on_done(job)``: 変換が終わったら（PC アプリの通知。jobs.Jobs）。"""
+    ``on_done(job)``: 変換が終わったら（PC アプリの通知。jobs.Jobs）。``pick_folder(start)``: Windows のフォルダーを
+    選ぶ画面（PC アプリ）: 選んだフォルダーか None。``playlist(url)``: 再生リストの動画（まとめて変換）。"""
     if mode not in MODES:
         raise ValueError(f"mode: {mode}")
     if mode == "pc":
@@ -140,6 +143,7 @@ def create_app(
             "asset": asset,
             "repository": REPOSITORY,
             "mode": mode,
+            "can_choose": pick_folder is not None,
         }
 
     # --- ページ -------------------------------------------------------------
@@ -176,6 +180,9 @@ def create_app(
                     "open": "開く",
                     "show": "フォルダーで表示",
                     "missing": "移動か削除されています",
+                    "batch_found": "{n} 本を順に変換します",
+                    "batch_done": "{done} / {n} 本が終わりました",
+                    "folder_changed": "保存先を変えました",
                 }.items()
             }
         )
@@ -346,6 +353,41 @@ def create_app(
             return failure("gone", 404)
         opener(path, how)
         return jsonify({"ok": True})
+
+    @app.post("/api/batch")
+    def batch():
+        """まとめて変換（PC アプリ）: 貼られた文のリンクを動画の並びに（再生リストは中の動画に）。変換は 1 本ずつ
+        /api/convert で（順番待ちは 1 つ）。"""
+        _pc_only()
+        text = _body().get("text")
+        if not isinstance(text, str) or len(text) > 64 * 1024:
+            return failure("bad_url", 400)
+        videos: list[dict] = []
+        for url in core.links_in(text):
+            if core.is_playlist_url(url):
+                try:
+                    videos += playlist(url)
+                except core.ConvertError as e:
+                    return failure(e.code, 422)
+            else:
+                videos.append({"url": url, "title": ""})
+        seen: set[str] = set()
+        unique = [v for v in videos if not (v["url"] in seen or seen.add(v["url"]))][: core.BATCH_MAX]
+        if not unique:
+            return failure("bad_url", 400)
+        return jsonify({"videos": unique})
+
+    @app.post("/api/folder/choose")
+    def folder_choose():
+        """保存先を選ぶ（Windows のフォルダーの画面）。選んだら覚えて、次の変換から。"""
+        _pc_only()
+        _body()
+        if pick_folder is None:
+            return failure("gone", 404)
+        chosen = pick_folder(str(queue.keep or ""))
+        if chosen:
+            queue.set_keep(Path(chosen))
+        return jsonify({"folder": str(queue.keep or ""), "changed": bool(chosen)})
 
     @app.post("/api/folder/open")
     def folder_open():

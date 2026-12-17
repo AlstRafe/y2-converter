@@ -90,6 +90,7 @@ class Job:
             "eta": self.eta,
             "error": self.error,
             "filename": self.file.name if self.file else None,
+            "title": self.title,
             "size": size,
             "expires_in": None if self.kept else left,
             "saved": str(self.file) if self.kept and self.file else None,
@@ -110,6 +111,10 @@ class Jobs:
         self.work = Path(work)
         self.on_done = on_done
         self.keep = Path(keep) if keep else None
+        if self.keep is not None:  # 持ち主が前に選んだ保存先（/api/folder/choose）
+            chosen = self._prefs().get("keep")
+            if isinstance(chosen, str) and chosen and Path(chosen).is_absolute():
+                self.keep = Path(chosen)
         self._convert = convert
         self._fetch = fetch
         self._pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="y2conv")
@@ -265,6 +270,22 @@ class Jobs:
         job.kept = True
         self._remember(job, target)
         return target
+
+    def _prefs(self) -> dict:
+        try:
+            found = json.loads((self.work / "prefs.json").read_text(encoding="utf-8"))
+        except OSError, ValueError:
+            return {}
+        return found if isinstance(found, dict) else {}
+
+    def set_keep(self, folder: Path) -> None:
+        """保存先を変えて覚える（PC アプリ）。"""
+        self.keep = Path(folder)
+        try:
+            self.work.mkdir(parents=True, exist_ok=True)
+            (self.work / "prefs.json").write_text(json.dumps({"keep": str(self.keep)}, ensure_ascii=False), "utf-8")
+        except OSError as e:
+            log.warning("y2conv: could not remember the folder: %s", e)
 
     @property
     def _made_file(self) -> Path:

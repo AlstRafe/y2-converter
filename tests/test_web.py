@@ -314,6 +314,37 @@ class Modes(unittest.TestCase):
         self.assertFalse(client.get("/api/made").get_json()["items"][0]["exists"])
         self.assertEqual(client.post(f"/api/made/{job_id}/open", json={"how": "open"}).status_code, 404)
 
+    def test_the_pc_app_converts_several_links_and_playlists(self):
+        work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, work, True)
+        lists = []
+
+        def playlist(url):
+            lists.append(url)
+            return [{"url": "https://www.youtube.com/watch?v=aaaaaaaaaaa", "title": "A"}, {"url": URL, "title": "B"}]
+
+        picked = work / "Music"
+        app = create_app(
+            runner=jobs.Jobs(work, convert=Fake(), fetch=fake_info, keep=work / "Downloads"),
+            mode="pc",
+            keep=work / "Downloads",
+            opener=lambda path, how: None,
+            pick_folder=lambda start: str(picked),
+            playlist=playlist,
+        )
+        client = app.test_client()
+        text = f"{URL}\nhttps://www.youtube.com/playlist?list=PL123\n  dQw4w9WgXcQ  \nnot a link"
+        videos = client.post("/api/batch", json={"text": text}).get_json()["videos"]
+        self.assertEqual([v["url"] for v in videos], [URL, "https://www.youtube.com/watch?v=aaaaaaaaaaa"])
+        self.assertEqual(lists, ["https://www.youtube.com/playlist?list=PL123"])
+        self.assertEqual(client.post("/api/batch", json={"text": "nothing"}).status_code, 400)
+        # 保存先を変えると覚える（次に開いても）
+        self.assertEqual(
+            client.post("/api/folder/choose", json={}).get_json(), {"folder": str(picked), "changed": True}
+        )
+        self.assertEqual(jobs.Jobs(work, convert=Fake(), fetch=fake_info, keep=work / "Downloads").keep, picked)
+        self.assertEqual(self.make("server").post("/api/batch", json={"text": URL}).status_code, 404)
+
     def test_only_the_pc_app_opens_files(self):
         for mode in ("server", "guide"):
             client = self.make(mode)

@@ -62,6 +62,10 @@ def main() -> None:
         mode=mode,
         keep=keep,
         opener=lambda path, how: print(f"open {how}: {path}", flush=True),
+        pick_folder=lambda start: str(work / "Music"),
+        playlist=lambda url: [
+            {"url": f"https://www.youtube.com/watch?v={n * 11}", "title": f"Sample {n}"} for n in "abc"
+        ],
     )
     inner = app.wsgi_app
 

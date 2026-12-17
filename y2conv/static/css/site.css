@@ -566,13 +566,15 @@ h2 {
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
 }
-.choose fieldset {
+.choose fieldset,
+.batch fieldset {
   margin: 1.25rem 0 0;
   padding: 0;
   border: 0;
   min-width: 0;
 }
-.choose legend {
+.choose legend,
+.batch legend {
   margin-bottom: 0.5rem;
   padding: 0;
   font-weight: 700;
@@ -1088,4 +1090,47 @@ progress::-moz-progress-bar {
 }
 .made-folder > span {
   min-width: 0;
+}
+/* PC app: several links or a playlist at once */
+.batch {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.batch summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.batch form > label {
+  display: block;
+  margin: 0.75rem 0 0.4rem;
+}
+.batch textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background: var(--screen);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  resize: vertical;
+}
+.batch textarea::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+.batch-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0 0;
+  padding-inline-start: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.batch-list .done {
+  color: var(--soft);
+}
+.batch-list .error {
+  color: var(--warn);
 }
