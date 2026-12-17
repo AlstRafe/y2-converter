@@ -339,11 +339,132 @@ class Modes(unittest.TestCase):
         self.assertEqual(lists, ["https://www.youtube.com/playlist?list=PL123"])
         self.assertEqual(client.post("/api/batch", json={"text": "nothing"}).status_code, 400)
         # 保存先を変えると覚える（次に開いても）
-        self.assertEqual(
-            client.post("/api/folder/choose", json={}).get_json(), {"folder": str(picked), "changed": True}
-        )
+        chose = client.post("/api/folder/choose", json={}).get_json()
+        self.assertEqual((chose["folder"], chose["changed"]), (str(picked), True))
         self.assertEqual(jobs.Jobs(work, convert=Fake(), fetch=fake_info, keep=work / "Downloads").keep, picked)
         self.assertEqual(self.make("server").post("/api/batch", json={"text": URL}).status_code, 404)
+
+    def pc_app(self, **more):
+        work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, work, True)
+        fake = Fake()
+        opened = []
+        runner = jobs.Jobs(work, convert=fake, fetch=fake_info, keep=work / "Downloads", busy=more.pop("busy", None))
+        runner._sleep = lambda seconds: time.sleep(0.01)
+        app = create_app(
+            runner=runner,
+            mode="pc",
+            keep=work / "Downloads",
+            opener=lambda path, how: opened.append((path, how)),
+            watch=False,
+            **more,
+        )
+        return app.test_client(), work, fake, opened
+
+    def wait(self, client, job_id):
+        for _ in range(300):
+            state = client.get(f"/api/jobs/{job_id}").get_json()
+            if state["status"] in ("done", "error"):
+                return state
+            time.sleep(0.02)
+        return state
+
+    def test_audio_and_video_go_to_their_own_folders(self):
+        picks = []
+        client, work, fake, _ = self.pc_app(pick_folder=lambda start: picks.pop(0))
+        picks += [str(work / "Music"), str(work / "Videos")]
+        self.assertEqual(client.post("/api/folder/choose", json={"for": "audio"}).status_code, 200)
+        folders = client.post("/api/folder/choose", json={"for": "video"}).get_json()["folders"]
+        self.assertEqual(
+            folders, {"all": str(work / "Downloads"), "audio": str(work / "Music"), "video": str(work / "Videos")}
+        )
+        self.assertEqual(client.post("/api/folder/choose", json={"for": "x"}).status_code, 400)
+        made = {}
+        for kind in ("mp3", "mp4"):
+            job_id = client.post("/api/convert", json={"url": URL, "format": kind}).get_json()["id"]
+            made[kind] = Path(self.wait(client, job_id)["saved"]).parent
+        self.assertEqual(made, {"mp3": work / "Music", "mp4": work / "Videos"})
+        folders = client.post("/api/folder/reset", json={"for": "audio"}).get_json()["folders"]
+        self.assertIsNone(folders["audio"])
+        # 選択は bool だけ。変換に渡る
+        prefs = client.post("/api/prefs", json={"thumbnail": False, "split_artist": False}).get_json()["prefs"]
+        self.assertEqual((prefs["thumbnail"], prefs["split_artist"], prefs["game_wait"]), (False, False, True))
+        self.assertEqual(client.post("/api/prefs", json={"thumbnail": "no"}).status_code, 400)
+        self.assertEqual(client.post("/api/prefs", json={"keep": "/etc"}).status_code, 400)
+        job_id = client.post("/api/convert", json={"url": URL, "format": "mp3"}).get_json()["id"]
+        self.wait(client, job_id)
+        options = fake.calls[-1][2]
+        self.assertEqual((options["embed_thumbnail"], options["split_artist"]), (False, False))
+        self.assertEqual(self.wait(client, job_id)["status"], "done")
+        self.assertEqual(Path(self.wait(client, job_id)["saved"]).parent, work / "Downloads")
+
+    def test_what_was_made_can_be_searched(self):
+        client, work, _, _ = self.pc_app()
+        runner = client.application.extensions["y2conv.jobs"]
+        for number, title in enumerate(("Ｙｏａｓｏｂｉ アイドル", "Other song", "yoasobi 夜に駆ける")):
+            job = jobs.Job(f"{number:032x}", URL, "mp3", title=title)
+            path = work / f"{number}.mp3"
+            path.write_bytes(b"x")
+            runner._remember(job, path)
+        found = client.get("/api/made?q=YOASOBI").get_json()["items"]
+        self.assertEqual([item["title"] for item in found], ["yoasobi 夜に駆ける", "Ｙｏａｓｏｂｉ アイドル"])
+        self.assertEqual(len(client.get("/api/made?q=yoasobi 夜").get_json()["items"]), 1)
+        self.assertEqual(client.get("/api/made?q=nothing").get_json()["items"], [])
+        self.assertEqual(len(client.get("/api/made").get_json()["items"]), 3)
+
+    def test_conversions_wait_for_the_match_and_the_folder_opens_after(self):
+        playing = [True]
+        in_front = [True]
+        client, _, _, opened = self.pc_app(busy=lambda: playing[0], in_front=lambda: in_front[0])
+        client.post("/api/prefs", json={"auto_open": True})
+        job_id = client.post("/api/convert", json={"url": URL, "format": "mp3"}).get_json()["id"]
+        time.sleep(0.1)
+        state = client.get(f"/api/jobs/{job_id}").get_json()
+        self.assertEqual((state["status"], state["paused"]), ("queued", True))
+        playing[0] = False
+        self.assertEqual(self.wait(client, job_id)["status"], "done")
+        self.assertEqual(opened, [])  # ゲームが前面: フォルダーを出さない
+        in_front[0] = False
+        job_id = client.post("/api/convert", json={"url": URL, "format": "mp3"}).get_json()["id"]
+        saved = Path(self.wait(client, job_id)["saved"])
+        time.sleep(0.05)
+        self.assertEqual(opened, [(saved, "show")])
+
+    def test_playlists_are_watched_for_new_videos(self):
+        videos = [{"url": "https://www.youtube.com/watch?v=aaaaaaaaaaa", "title": "A", "playlist": "Mix"}]
+        client, _, fake, _ = self.pc_app(playlist=lambda url: list(videos))
+        listed = "https://www.youtube.com/playlist?list=PL123"
+        self.assertEqual(client.post("/api/watch", json={"url": URL}).status_code, 400)
+        self.assertEqual(client.post("/api/watch", json={"url": listed, "hours": 5}).status_code, 400)
+        items = client.post("/api/watch", json={"url": listed, "hours": 6}).get_json()["items"]
+        self.assertEqual((items[0]["title"], items[0]["count"], items[0]["kind"]), ("Mix", 1, "mp3"))
+        watch_id = items[0]["id"]
+        self.assertEqual(client.post(f"/api/watch/{watch_id}/check", json={}).get_json()["started"], 0)
+        videos.insert(0, {"url": URL, "title": "New", "playlist": "Mix"})
+        self.assertEqual(client.post(f"/api/watch/{watch_id}/check", json={}).get_json()["started"], 1)
+        self.assertEqual(client.post(f"/api/watch/{watch_id}/check", json={}).get_json()["started"], 0)
+        time.sleep(0.2)
+        self.assertEqual([call[0] for call in fake.calls], [URL])
+        self.assertEqual(client.post(f"/api/watch/{watch_id}/remove", json={}).get_json()["items"], [])
+        self.assertEqual(client.post(f"/api/watch/{watch_id}/remove", json={}).status_code, 404)
+
+    def test_the_watcher_skips_while_busy(self):
+        from y2conv.watch import Watcher
+
+        work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, work, True)
+        clock = [1000.0]
+        started = []
+        runner = jobs.Jobs(work, convert=Fake(), fetch=fake_info, keep=work / "D")
+        runner.start = lambda url, kind: started.append(url) or jobs.Job("a" * 32, url, kind)
+        videos = [{"url": "https://www.youtube.com/watch?v=aaaaaaaaaaa", "title": "A"}]
+        watcher = Watcher(runner, playlist=lambda url: list(videos), clock=lambda: clock[0])
+        watcher.add("https://www.youtube.com/playlist?list=PL1", "mp3", 1)
+        videos.append({"url": URL, "title": "B"})
+        self.assertEqual(watcher.check(), 0)  # まだ 1 時間経っていない
+        clock[0] += 3600
+        self.assertEqual(watcher.check(), 1)
+        self.assertEqual(started, [URL])
 
     def test_only_the_pc_app_opens_files(self):
         for mode in ("server", "guide"):

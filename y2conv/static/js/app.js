@@ -363,7 +363,10 @@
 
   function progress(s) {
     var text;
-    if (s.status === "queued") {
+    if (s.status === "queued" && s.paused) {
+      text = say("paused");
+      bar.removeAttribute("value");
+    } else if (s.status === "queued") {
       text = s.ahead ? say("queued_n", { n: s.ahead }) : say("queued");
       bar.removeAttribute("value");
     } else if (s.status === "preparing") {
@@ -421,14 +424,19 @@
     });
   }
 
+  var searched = 0; // 検索の回: 遅れて届いた前の答えは捨てる
   function madeOnPc() {
-    fetch(tool.dataset.made)
+    var field = $("made-search"),
+      q = field ? field.value.trim() : "",
+      round = ++searched;
+    fetch(tool.dataset.made + (q ? "?q=" + encodeURIComponent(q) : ""))
       .then(answer)
       .then(function (data) {
+        if (round !== searched) return;
         var box = $("made"),
           ul = $("made-list");
         ul.textContent = "";
-        (data.items || []).slice(0, 10).forEach(function (item) {
+        (data.items || []).forEach(function (item) {
           var li = document.createElement("li");
           var name = document.createElement(item.exists ? "button" : "span");
           name.textContent = item.name;
@@ -463,7 +471,9 @@
         });
         $("made-title").textContent = say("made_title");
         $("made-folder").textContent = data.folder || "";
-        box.hidden = !ul.children.length;
+        $("made-none").hidden = !!ul.children.length || !q;
+        box.hidden = !ul.children.length && !q;
+        folders(data.folders);
       })
       .catch(function () {
         // 一覧が読めない: 出さないだけ
@@ -564,6 +574,148 @@
     });
   }
 
+  // PC アプリ: 音声・動画の保存先（別に選んでいなければ「全部と同じ」）
+  function folders(found) {
+    if (!found) return;
+    ["audio", "video"].forEach(function (which) {
+      var span = $("folder-" + which);
+      if (!span) return;
+      span.textContent = found[which] || say("same_as_all") + " (" + (found.all || "") + ")";
+      var undo = document.querySelector('[data-reset="' + which + '"]');
+      if (undo) undo.hidden = !found[which];
+    });
+  }
+
+  // PC アプリ: 保存先と変換の設定（/api/prefs）
+  function prefsOnPc() {
+    var box = $("prefs");
+    if (!box) return;
+    function fill(data) {
+      box.querySelectorAll("[data-pref]").forEach(function (check) {
+        check.checked = !!data.prefs[check.dataset.pref];
+      });
+      folders(data.folders);
+    }
+    fetch(box.dataset.api)
+      .then(answer)
+      .then(fill)
+      .catch(function () {});
+    box.addEventListener("change", function (event) {
+      var check = event.target;
+      if (!check.dataset || !check.dataset.pref) return;
+      var body = {};
+      body[check.dataset.pref] = check.checked;
+      post(box.dataset.api, body)
+        .then(function (data) {
+          fill(data);
+          show(say("saved_choice"));
+        })
+        .catch(function (error) {
+          check.checked = !check.checked;
+          show((error && error.message) || "", "error");
+        });
+    });
+    box.addEventListener("click", function (event) {
+      var button = event.target.closest("button");
+      if (!button) return;
+      var call = button.dataset.choose
+        ? post(tool.dataset.choose, { for: button.dataset.choose })
+        : button.dataset.reset
+          ? post(box.dataset.reset, { for: button.dataset.reset })
+          : null;
+      if (!call) return;
+      call
+        .then(function (data) {
+          folders(data.folders);
+          if (data.changed) show(say("folder_changed"));
+        })
+        .catch(function (error) {
+          show((error && error.message) || "", "error");
+        });
+    });
+  }
+
+  // PC アプリ: 再生リストの見回り（/api/watch）
+  function watchOnPc() {
+    var box = $("watch"),
+      form = $("watch-form"),
+      list = $("watch-list"),
+      note = $("watch-note");
+    if (!box) return;
+    function when(seconds) {
+      return new Date(seconds * 1000).toLocaleString(document.documentElement.lang, {
+        dateStyle: "short",
+        timeStyle: "short",
+      });
+    }
+    function fill(data) {
+      list.textContent = "";
+      (data.items || []).forEach(function (item) {
+        var li = document.createElement("li");
+        var name = document.createElement("b");
+        name.textContent = (item.title || item.url) + " · " + item.kind.toUpperCase();
+        var hint = document.createElement("span");
+        hint.className = "hint";
+        hint.textContent =
+          say("watch_seen", { n: item.count }) +
+          " · " +
+          say("watch_next", { time: when(item.next) }) +
+          (item.problem ? " · " + (words[item.problem] || item.problem) : "");
+        var check = document.createElement("button");
+        check.type = "button";
+        check.className = "more";
+        check.textContent = say("check_now");
+        check.addEventListener("click", function () {
+          check.disabled = true;
+          post(box.dataset.api + "/" + item.id + "/check", {})
+            .then(function (data) {
+              fill(data);
+              note.textContent = say("watch_checked", { n: data.started });
+            })
+            .catch(function (error) {
+              check.disabled = false;
+              note.textContent = (error && error.message) || "";
+            });
+        });
+        var remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "more";
+        remove.textContent = say("remove");
+        remove.addEventListener("click", function () {
+          post(box.dataset.api + "/" + item.id + "/remove", {})
+            .then(fill)
+            .catch(function () {});
+        });
+        li.append(name, " ", hint, " ", check, " ", remove);
+        list.append(li);
+      });
+      list.hidden = !list.children.length;
+    }
+    fetch(box.dataset.api)
+      .then(answer)
+      .then(fill)
+      .catch(function () {});
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var picked = form.querySelector("input[name=watch-format]:checked");
+      note.textContent = say("loading");
+      post(box.dataset.api, {
+        url: $("watch-url").value.trim(),
+        format: picked ? picked.value : "mp3",
+        hours: Number($("watch-hours").value),
+        everything: $("watch-all").checked,
+      })
+        .then(function (data) {
+          fill(data);
+          $("watch-url").value = "";
+          note.textContent = say("watch_added");
+        })
+        .catch(function (error) {
+          note.textContent = (error && error.message) || "";
+        });
+    });
+  }
+
   // この端末で最近作ったもの（サーバーから消えるまで、5 件まで）
   function made() {
     if (pc) return madeOnPc();
@@ -646,6 +798,15 @@
           });
       });
     batchOnPc();
+    prefsOnPc();
+    watchOnPc();
+    var search = $("made-search"),
+      typing = 0;
+    if (search)
+      search.addEventListener("input", function () {
+        clearTimeout(typing);
+        typing = setTimeout(madeOnPc, 200);
+      });
     $("open-folder").addEventListener("click", function () {
       post(tool.dataset.folder, {}).catch(function (error) {
         show((error && error.message) || "", "error");

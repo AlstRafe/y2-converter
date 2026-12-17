@@ -242,7 +242,11 @@ def playlist_videos(url: str) -> list[dict]:
         video_id = str((entry or {}).get("id") or "")
         if VIDEO_ID.fullmatch(video_id):
             videos.append(
-                {"url": f"https://www.youtube.com/watch?v={video_id}", "title": str(entry.get("title") or "")}
+                {
+                    "url": f"https://www.youtube.com/watch?v={video_id}",
+                    "title": str(entry.get("title") or ""),
+                    "playlist": str((info or {}).get("title") or ""),
+                }
             )
     if not videos:
         raise ConvertError("not_found")
@@ -330,8 +334,12 @@ def build_opts(
     compat: bool = False,
     embed_thumbnail: bool = True,
     section: tuple[float, float] | None = None,
+    split_artist: bool = False,
+    square_cover: bool = False,
 ) -> dict:
-    """MP3・M4A・MP4 の仕事の yt-dlp の設定。``section``: 切り出す範囲（秒）。"""
+    """MP3・M4A・MP4 の仕事の yt-dlp の設定。``section``: 切り出す範囲（秒）。
+    ``split_artist``（音声）: 「アーティスト - 曲名」の題をタグのアーティストと曲名に分ける（ファイル名はそのまま）。
+    ``square_cover``（音声）: 埋め込むサムネを真ん中の正方形に切る（音楽プレーヤーのジャケット）。"""
     yt_dlp = _yt_dlp()
     opts = _base_opts()
     opts["outtmpl"] = {"default": str(outdir / "%(title).150B [%(id)s].%(ext)s")}
@@ -370,7 +378,21 @@ def build_opts(
     else:
         raise ConvertError("bad_option")
 
+    audio = kind in ("mp3", "m4a")
+    if split_artist and audio:
+        # ファイル名が決まったあと（post_process）、タグを書く前に。合わない題はそのまま
+        from yt_dlp.postprocessor.metadataparser import MetadataParserPP
+
+        postprocessors.append(
+            {
+                "key": "MetadataParser",
+                "when": "post_process",
+                "actions": [(MetadataParserPP.Actions.INTERPRET, "title", ARTIST_TITLE)],
+            }
+        )
     postprocessors.append({"key": "FFmpegMetadata", "add_metadata": True, "add_chapters": True})
+    if embed_thumbnail and square_cover and audio:
+        opts["postprocessor_args"] = {"thumbnailsconvertor+ffmpeg_o": ["-c:v", "mjpeg", "-vf", SQUARE]}
     if embed_thumbnail:
         opts["writethumbnail"] = True
         postprocessors.append({"key": "FFmpegThumbnailsConvertor", "format": "jpg", "when": "before_dl"})
@@ -378,6 +400,11 @@ def build_opts(
     opts["postprocessors"] = postprocessors
     return opts
 
+
+#: 「アーティスト - 曲名」（区切りは - – — のどれか、前後に空白）。
+ARTIST_TITLE = r"^(?P<artist>.+?)\s+[-–—]\s+(?P<title>.+)$"
+#: 真ん中の正方形に切る ffmpeg のフィルター。
+SQUARE = "crop='min(iw,ih)':'min(iw,ih)'"
 
 ProgressFn = Callable[[dict], None]
 
@@ -393,6 +420,8 @@ def convert(
     embed_thumbnail: bool = True,
     section: tuple[float, float] | None = None,
     progress: ProgressFn | None = None,
+    split_artist: bool = False,
+    square_cover: bool = False,
 ) -> Path:
     """取り出して変換し、できた .mp3 / .m4a / .mp4 のパスを返す。"""
     if not ffmpeg_available():
@@ -407,6 +436,8 @@ def convert(
         compat=compat,
         embed_thumbnail=embed_thumbnail,
         section=section,
+        split_artist=split_artist,
+        square_cover=square_cover,
     )
 
     if progress:

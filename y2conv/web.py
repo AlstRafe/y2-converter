@@ -31,6 +31,7 @@ from werkzeug.routing import BaseConverter
 
 from y2conv import NAME, PACKAGE, ROOT, changes, core, i18n, jobs, phrases, theme
 from y2conv.texts import ERRORS
+from y2conv.watch import HOURS, Watcher
 
 log = logging.getLogger("y2conv")
 
@@ -92,11 +93,16 @@ def create_app(
     on_done=None,
     pick_folder=None,
     playlist=core.playlist_videos,
+    busy=None,
+    in_front=None,
+    watch: bool = True,
 ) -> Flask:
     """``keep``（PC アプリ）: できたファイルを移す保存先（既定はこの PC のダウンロード）。``opener(path, how)``: ファイルを
     開く（how "open"）か、エクスプローラーで選んだ状態で見せる（"show"）か、フォルダーを開く（"folder"）。
     ``on_done(job)``: 変換が終わったら（PC アプリの通知。jobs.Jobs）。``pick_folder(start)``: Windows のフォルダーを
-    選ぶ画面（PC アプリ）: 選んだフォルダーか None。``playlist(url)``: 再生リストの動画（まとめて変換）。"""
+    選ぶ画面（PC アプリ）: 選んだフォルダーか None。``playlist(url)``: 再生リストの動画（まとめて変換）。
+    ``busy()``（PC アプリ）: 試合中かゲームが前面: 次の変換と再生リストの見回りを待たせる。``in_front()``: ゲームが前面
+    （変換後にフォルダーを自動で開かない）。``watch``: 再生リストの見回りを動かす（PC アプリ）。"""
     if mode not in MODES:
         raise ValueError(f"mode: {mode}")
     if mode == "pc":
@@ -110,8 +116,29 @@ def create_app(
     )
     app.json.ensure_ascii = False
     app.url_map.converters["video"] = VideoIdConverter
-    queue = runner or jobs.Jobs(work or jobs.default_work(), keep=keep if mode == "pc" else None, on_done=on_done)
+    queue = runner or jobs.Jobs(
+        work or jobs.default_work(),
+        keep=keep if mode == "pc" else None,
+        on_done=on_done,
+        busy=busy if mode == "pc" else None,
+    )
+    if mode == "pc":
+        told = queue.on_done
+
+        def finished(job) -> None:
+            """変換が終わった: 選んでいればフォルダーで見せ（ゲームが前面のときは見せない）、アプリに知らせる。"""
+            if job.status == "done" and job.kept and job.file is not None and opener is not None:
+                if queue.prefs()["auto_open"] and not (in_front is not None and in_front()):
+                    opener(job.file, "show")
+            if told is not None:
+                told(job)
+
+        queue.on_done = finished
     app.extensions["y2conv.jobs"] = queue
+    watcher = Watcher(queue, playlist=playlist, busy=busy) if mode == "pc" else None
+    app.extensions["y2conv.watch"] = watcher
+    if watcher is not None and watch:
+        watcher.start()
     zipped: dict = {}
     zipped_lock = threading.Lock()
 
@@ -183,6 +210,15 @@ def create_app(
                     "batch_found": "{n} 本を順に変換します",
                     "batch_done": "{done} / {n} 本が終わりました",
                     "folder_changed": "保存先を変えました",
+                    "paused": "試合が終わったら始めます",
+                    "same_as_all": "全部と同じ",
+                    "watch_added": "見回りに加えました",
+                    "watch_checked": "{n} 本を変換に回しました",
+                    "watch_next": "次は {time}",
+                    "watch_seen": "{n} 本を確認済み",
+                    "check_now": "今すぐ見る",
+                    "remove": "外す",
+                    "saved_choice": "保存しました",
                 }.items()
             }
         )
@@ -335,12 +371,14 @@ def create_app(
 
     @app.get("/api/made")
     def made_list():
+        """作ったもの（新しい順に 10 件、``?q=`` なら題・ファイル名で探して 100 件まで）。"""
         _pc_only()
+        query = (request.args.get("q") or "")[:200]
         items = [
             {key: item.get(key) for key in ("id", "title", "kind", "name", "size", "at", "exists")}
-            for item in queue.made()
+            for item in queue.made(query, limit=100 if query.strip() else 10)
         ]
-        return jsonify({"folder": str(queue.keep or ""), "items": items})
+        return jsonify({"folder": str(queue.keep or ""), "folders": queue.folders(), "items": items, "q": query})
 
     @app.post("/api/made/<made_id>/open")
     def made_open(made_id: str):
@@ -379,15 +417,75 @@ def create_app(
 
     @app.post("/api/folder/choose")
     def folder_choose():
-        """保存先を選ぶ（Windows のフォルダーの画面）。選んだら覚えて、次の変換から。"""
+        """保存先を選ぶ（Windows のフォルダーの画面）。選んだら覚えて、次の変換から。``for``: "all"（既定）、
+        "audio"（MP3・M4A だけ）、"video"（MP4 だけ）。"""
         _pc_only()
-        _body()
+        which = _body().get("for", "all")
+        if which not in jobs.FOLDER_KEYS:
+            return failure("bad_option", 400)
         if pick_folder is None:
             return failure("gone", 404)
-        chosen = pick_folder(str(queue.keep or ""))
+        start = queue.folders().get(which) or str(queue.keep or "")
+        chosen = pick_folder(start)
         if chosen:
-            queue.set_keep(Path(chosen))
-        return jsonify({"folder": str(queue.keep or ""), "changed": bool(chosen)})
+            queue.set_keep(Path(chosen), which)
+        return jsonify({"folder": str(queue.keep or ""), "folders": queue.folders(), "changed": bool(chosen)})
+
+    @app.post("/api/folder/reset")
+    def folder_reset():
+        """音声・動画の別の保存先をやめる（全部の保存先に戻す）。"""
+        _pc_only()
+        which = _body().get("for")
+        if which not in ("audio", "video"):
+            return failure("bad_option", 400)
+        queue.save_prefs(**{jobs.FOLDER_KEYS[which]: None})
+        return jsonify({"folders": queue.folders()})
+
+    @app.route("/api/prefs", methods=["GET", "POST"])
+    def prefs():
+        """PC アプリの選択（jobs.PREFS）: 自動でフォルダーを開く、サムネ、正方形、アーティストと曲名、ゲーム中は待つ。"""
+        _pc_only()
+        if request.method == "POST":
+            body = _body()
+            if any(key not in jobs.PREFS or not isinstance(value, bool) for key, value in body.items()):
+                return failure("bad_option", 400)
+            queue.save_prefs(**body)
+        return jsonify({"prefs": queue.prefs(), "folders": queue.folders()})
+
+    # --- PC アプリ: 再生リストの見回り -------------------------------------------
+
+    @app.route("/api/watch", methods=["GET", "POST"])
+    def watch_list():
+        _pc_only()
+        if watcher is None:
+            return failure("gone", 404)
+        if request.method == "POST":
+            body = _body()
+            url = body.get("url")
+            url = core.normalize_url(url[:URL_CHARACTERS]) if isinstance(url, str) else ""
+            hours, kind = body.get("hours", 6), body.get("format", "mp3")
+            if not url or not core.is_playlist_url(url):
+                return failure("bad_url", 400)
+            if hours not in HOURS or kind not in core.KINDS:
+                return failure("bad_option", 400)
+            try:
+                watcher.add(url, kind, hours, everything=body.get("everything") is True)
+            except core.ConvertError as e:
+                return failure(e.code, 422)
+        return jsonify({"items": watcher.items(), "hours": list(HOURS)})
+
+    @app.post("/api/watch/<watch_id>/<what>")
+    def watch_one(watch_id: str, what: str):
+        _pc_only()
+        _body()
+        if watcher is None or not jobs.JOB_ID.fullmatch(watch_id) or what not in ("check", "remove"):
+            return failure("bad_option", 400)
+        if what == "remove":
+            if not watcher.remove(watch_id):
+                return failure("gone", 404)
+            return jsonify({"items": watcher.items()})
+        started = watcher.check(watch_id)
+        return jsonify({"items": watcher.items(), "started": started})
 
     @app.post("/api/folder/open")
     def folder_open():

@@ -65,7 +65,7 @@
 {% else %}<p class="ready" id="ready" hidden><a class="button" id="download" href="#" download>{{ t('ダウンロード') }}</a> <span class="hint" id="expires"></span></p>{% endif %}
 </div>
 <p class="again" id="again" hidden><button type="button" class="more" id="reset">{{ t('別の動画') }} ›</button></p>
-<div class="made" id="made" hidden><p class="made-title" id="made-title"></p><ul id="made-list"></ul>{% if mode == "pc" %}<p class="hint made-folder"><span>{{ t('保存先') }}: <span id="made-folder"></span></span> <button type="button" class="more" id="open-folder">{{ t('フォルダーを開く') }} ›</button>{% if can_choose %} <button type="button" class="more" id="choose-folder">{{ t('保存先を変える') }} ›</button>{% endif %}</p>{% endif %}</div>
+<div class="made" id="made" hidden><p class="made-title" id="made-title"></p>{% if mode == "pc" %}<p class="made-search"><input type="search" id="made-search" aria-label="{{ t('作ったものを探す') }}" placeholder="{{ t('作ったものを探す（題・ファイル名）') }}" autocomplete="off" spellcheck="false"></p>{% endif %}<ul id="made-list"></ul>{% if mode == "pc" %}<p class="hint" id="made-none" hidden>{{ t('見つかりませんでした') }}</p>{% endif %}{% if mode == "pc" %}<p class="hint made-folder"><span>{{ t('保存先') }}: <span id="made-folder"></span></span> <button type="button" class="more" id="open-folder">{{ t('フォルダーを開く') }} ›</button>{% if can_choose %} <button type="button" class="more" id="choose-folder">{{ t('保存先を変える') }} ›</button>{% endif %}</p>{% endif %}</div>
 {% if mode == "pc" %}<details class="batch" id="batch">
 <summary>{{ t('まとめて変換（複数のリンク・再生リスト）') }}</summary>
 <form id="batch-form" novalidate>
@@ -80,6 +80,38 @@
 <p class="go"><button type="submit" class="button">{{ t('まとめて変換') }}</button> <span class="hint" id="batch-note" role="status" aria-live="polite"></span></p>
 </form>
 <ol class="batch-list" id="batch-list" hidden></ol>
+</details>
+<details class="batch" id="watch" data-api="{{ request.script_root }}/api/watch">
+<summary>{{ t('再生リストを見回る（新しい動画だけ自動で変換）') }}</summary>
+<form id="watch-form" novalidate>
+<label for="watch-url">{{ t('再生リストのリンク') }}</label>
+<input id="watch-url" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://www.youtube.com/playlist?list=…">
+<fieldset class="kinds">
+<legend>{{ t('形式') }}</legend>
+<label><input type="radio" name="watch-format" value="mp3" checked><span><b>MP3</b><small>320 kbps</small></span></label>
+<label><input type="radio" name="watch-format" value="m4a"><span><b>M4A</b><small>{{ t('元の音声のまま') }}</small></span></label>
+<label><input type="radio" name="watch-format" value="mp4"><span><b>MP4</b><small>{{ t('最高画質') }}</small></span></label>
+</fieldset>
+<p class="watch-when"><label for="watch-hours">{{ t('見る間隔') }}</label> <select id="watch-hours">{% for h in (1, 3, 6, 12, 24) %}<option value="{{ h }}"{% if h == 6 %} selected{% endif %}>{{ t('{n} 時間ごと', n=h) }}</option>{% endfor %}</select>
+<label class="check"><input type="checkbox" id="watch-all"> {{ t('今ある動画も変換する') }}</label></p>
+<p class="go"><button type="submit" class="button">{{ t('見回りに加える') }}</button> <span class="hint" id="watch-note" role="status" aria-live="polite"></span></p>
+<p class="hint">{{ t('アプリが動いている間だけ見ます。試合中とゲームが前面の間は見ません。') }}</p>
+</form>
+<ul class="watch-list" id="watch-list"></ul>
+</details>
+<details class="batch" id="prefs" data-api="{{ request.script_root }}/api/prefs" data-reset="{{ request.script_root }}/api/folder/reset">
+<summary>{{ t('保存先と変換の設定') }}</summary>
+<dl class="folders">
+<dt>{{ t('MP3・M4A の保存先') }}</dt><dd><span id="folder-audio"></span>{% if can_choose %} <button type="button" class="more" data-choose="audio">{{ t('選ぶ') }} ›</button>{% endif %} <button type="button" class="more" data-reset="audio" hidden>{{ t('全部と同じにする') }}</button></dd>
+<dt>{{ t('MP4 の保存先') }}</dt><dd><span id="folder-video"></span>{% if can_choose %} <button type="button" class="more" data-choose="video">{{ t('選ぶ') }} ›</button>{% endif %} <button type="button" class="more" data-reset="video" hidden>{{ t('全部と同じにする') }}</button></dd>
+</dl>
+<ul class="checks">
+<li><label><input type="checkbox" data-pref="auto_open"> {{ t('変換が終わったらフォルダーで表示する（ゲームが前面のときは出しません）') }}</label></li>
+<li><label><input type="checkbox" data-pref="thumbnail"> {{ t('サムネイルをファイルに埋め込む') }}</label></li>
+<li><label><input type="checkbox" data-pref="square_cover"> {{ t('音声のサムネイルは正方形（ジャケット）に切る') }}</label></li>
+<li><label><input type="checkbox" data-pref="split_artist"> {{ t('「アーティスト - 曲名」の題をタグのアーティストと曲名に分ける') }}</label></li>
+<li><label><input type="checkbox" data-pref="game_wait"> {{ t('試合中とゲームが前面の間は、次の変換を始めない') }}</label></li>
+</ul>
 </details>{% endif %}
 </div>{% endif %}
 </div>

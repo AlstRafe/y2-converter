@@ -2,6 +2,16 @@
   "changes": [
     {
       "day": "2026-12-17",
+      "kind": "new",
+      "pr": [11],
+      "app": true,
+      "ja": "PC アプリ: 再生リストを登録すると、新しく入った動画だけを決まった時間ごとに自動で変換します。MP3・M4A と MP4 で別の保存先、作ったものの検索、変換後にフォルダーで表示、正方形のジャケットと「アーティスト - 曲名」のタグ分けも選べます。試合中とゲームが前面の間は次の変換を待ちます。",
+      "ko": "PC 앱: 재생목록을 등록하면 새로 올라온 동영상만 정해진 시간마다 자동으로 변환합니다. MP3·M4A와 MP4의 저장 위치 분리, 만든 파일 검색, 변환 후 폴더에서 표시, 정사각형 재킷과 '아티스트 - 곡명' 태그 나누기도 고를 수 있습니다. 경기 중이나 게임이 앞에 있을 때는 다음 변환을 기다립니다.",
+      "en-GB": "PC app: add a playlist and only its new videos are converted automatically at the interval you choose. You can also keep MP3/M4A and MP4 in separate folders, search what you made, show each file in its folder when it is done, use square cover art and split “Artist - Title” into tags. The next conversion waits during a match or while the game is in front.",
+      "zh-TW": "PC 應用程式：登錄播放清單後，會依選定的間隔自動只轉換新加入的影片。也可以讓 MP3、M4A 與 MP4 存到不同位置、搜尋已製作的檔案、轉換後在資料夾中顯示、使用正方形封面，以及將「歌手 - 曲名」分成標籤。比賽中或遊戲在前景時，下一個轉換會等待。"
+    },
+    {
+      "day": "2026-12-17",
       "pr": [10],
       "kind": "new",
       "ja": "PC アプリに「まとめて変換」を足しました。リンクを複数行で貼るか再生リストのリンクを貼ると、中の動画を順に変換して保存します（200 本まで）。保存先もアプリの中で変えられます。",
