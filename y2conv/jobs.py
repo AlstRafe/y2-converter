@@ -46,8 +46,19 @@ WORKERS = max(1, _number("Y2CONV_WORKERS", 1))
 FILE_TTL = _number("Y2CONV_FILE_TTL", 1800)
 INFO_TTL = 600
 INFO_KEPT = 64
-#: PC アプリが覚えておく作ったファイルの数。
-MADE_KEPT = 50
+#: PC アプリが覚えておく作ったファイルの数（一覧は検索できる）。
+MADE_KEPT = 2000
+#: PC アプリの持ち主の選択（work/prefs.json）と、選ぶまでの値。保存先は "keep"（全部）、"keep_audio"、"keep_video"。
+PREFS = {
+    "auto_open": False,  # 変換が終わったらフォルダーで見せる（ゲームが前面のときは見せない）
+    "thumbnail": True,  # サムネをファイルに埋め込む
+    "square_cover": True,  # 音声のサムネは正方形（ジャケット）に
+    "split_artist": True,  # 「アーティスト - 曲名」をタグに分ける（音声）
+    "game_wait": True,  # 試合中・ゲームが前面の間は、次の変換を始めない
+}
+FOLDER_KEYS = {"all": "keep", "audio": "keep_audio", "video": "keep_video"}
+#: 試合が終わるのを待つ間に見る間隔（秒）。
+BUSY_LOOK = 5.0
 
 
 @dataclass
@@ -66,6 +77,10 @@ class Job:
     finished: float | None = None
     #: 保存先に移した（PC アプリ）: 消さない
     kept: bool = False
+    #: 試合が終わるのを待っている（PC アプリの低負荷モード）
+    paused: bool = False
+    #: どこから来たか（"watch": 再生リストの見回り）
+    source: str = ""
 
     @property
     def active(self) -> bool:
@@ -94,6 +109,7 @@ class Job:
             "size": size,
             "expires_in": None if self.kept else left,
             "saved": str(self.file) if self.kept and self.file else None,
+            "paused": self.paused,
         }
 
 
@@ -106,10 +122,15 @@ class Jobs:
         fetch=core.fetch_info,
         keep: Path | None = None,
         on_done=None,
+        busy=None,
+        sleep=None,
     ):
-        """``on_done(job)``: 仕事が終わったら（完成も失敗も）。PC アプリが Windows の通知を出す。"""
+        """``on_done(job)``: 仕事が終わったら（完成も失敗も）。PC アプリが Windows の通知を出す。
+        ``busy()``: いま変換を始めると持ち主のゲームの邪魔になるか（PC アプリ: 試合中・ゲームが前面）。"""
         self.work = Path(work)
         self.on_done = on_done
+        self.busy = busy
+        self._sleep = sleep or threading.Event().wait
         self.keep = Path(keep) if keep else None
         if self.keep is not None:  # 持ち主が前に選んだ保存先（/api/folder/choose）
             chosen = self._prefs().get("keep")
@@ -217,6 +238,16 @@ class Jobs:
         def preparing(part: float) -> None:
             job.percent = round(part * 100, 1)
 
+        prefs = self.prefs()
+        while self.busy is not None and prefs["game_wait"] and self._busy():
+            job.paused = True  # 試合が終わったら始める（ゲームの CPU・回線・ディスクを取らない）
+            self._sleep(BUSY_LOOK)
+            prefs = self.prefs()
+        job.paused = False
+        if self.keep is not None:
+            options.setdefault("embed_thumbnail", prefs["thumbnail"])
+            options.setdefault("square_cover", prefs["square_cover"])
+            options.setdefault("split_artist", prefs["split_artist"])
         try:
             if tools.missing():  # PC アプリの初回: ffmpeg（と deno）を取ってくる
                 job.status = "preparing"
@@ -256,16 +287,41 @@ class Jobs:
 
     # --- PC アプリ: 保存先と、作ったものの一覧 ----------------------------------
 
+    def _busy(self) -> bool:
+        try:
+            return bool(self.busy())
+        except Exception:  # わからない: 待たない
+            return False
+
+    def folder_for(self, kind: str) -> Path | None:
+        """``kind`` のファイルの保存先: 音声（MP3・M4A）と動画（MP4）に別の場所を選んでいればそこ、無ければ全部の保存先。"""
+        if self.keep is None:
+            return None
+        own = self._prefs().get(FOLDER_KEYS["video" if kind == "mp4" else "audio"])
+        if isinstance(own, str) and own and Path(own).is_absolute():
+            return Path(own)
+        return self.keep
+
+    def folders(self) -> dict:
+        """保存先: {"all", "audio", "video"}（別に選んでいないものは None）。"""
+        saved = self._prefs()
+        found = {"all": str(self.keep or "") or None}
+        for name in ("audio", "video"):
+            own = saved.get(FOLDER_KEYS[name])
+            found[name] = own if isinstance(own, str) and own and Path(own).is_absolute() else None
+        return found
+
     def _put_away(self, job: Job) -> Path:
         """できたファイルを保存先に移す（同じ名前があれば「名前 (2).mp3」）。移せなければ作業フォルダーのまま。"""
         source = job.file
-        assert source is not None and self.keep is not None
+        folder = self.folder_for(job.kind)
+        assert source is not None and folder is not None
         try:
-            self.keep.mkdir(parents=True, exist_ok=True)
-            target = free_name(self.keep / source.name)
+            folder.mkdir(parents=True, exist_ok=True)
+            target = free_name(folder / source.name)
             shutil.move(str(source), str(target))
         except OSError as e:
-            log.warning("y2conv: could not save to %s: %s", self.keep, e)
+            log.warning("y2conv: could not save to %s: %s", folder, e)
             return source
         job.kept = True
         self._remember(job, target)
@@ -278,14 +334,37 @@ class Jobs:
             return {}
         return found if isinstance(found, dict) else {}
 
-    def set_keep(self, folder: Path) -> None:
-        """保存先を変えて覚える（PC アプリ）。"""
-        self.keep = Path(folder)
-        try:
-            self.work.mkdir(parents=True, exist_ok=True)
-            (self.work / "prefs.json").write_text(json.dumps({"keep": str(self.keep)}, ensure_ascii=False), "utf-8")
-        except OSError as e:
-            log.warning("y2conv: could not remember the folder: %s", e)
+    def prefs(self) -> dict:
+        """持ち主の選択（PREFS の形。保存先は folders）。"""
+        saved = self._prefs()
+        return {key: saved[key] if isinstance(saved.get(key), bool) else default for key, default in PREFS.items()}
+
+    def save_prefs(self, **values) -> dict:
+        """選択を覚える（PREFS のキーは bool だけ、保存先は FOLDER_KEYS の値の文字列か None）。"""
+        with self._lock:
+            saved = self._prefs()
+            for key, value in values.items():
+                if key in PREFS and isinstance(value, bool):
+                    saved[key] = value
+                elif key in FOLDER_KEYS.values() and (value is None or isinstance(value, str)):
+                    if value:
+                        saved[key] = value
+                    else:
+                        saved.pop(key, None)
+            try:
+                self.work.mkdir(parents=True, exist_ok=True)
+                temporary = self.work / "prefs.tmp"
+                temporary.write_text(json.dumps(saved, ensure_ascii=False), "utf-8")
+                temporary.replace(self.work / "prefs.json")
+            except OSError as e:
+                log.warning("y2conv: could not remember the choice: %s", e)
+        return self.prefs()
+
+    def set_keep(self, folder: Path, which: str = "all") -> None:
+        """保存先を変えて覚える（PC アプリ）。``which``: "all"、"audio"、"video"。"""
+        if which == "all":
+            self.keep = Path(folder)
+        self.save_prefs(**{FOLDER_KEYS[which]: str(folder)})
 
     @property
     def _made_file(self) -> Path:
@@ -328,10 +407,20 @@ class Jobs:
                 good.append(item)
         return good
 
-    def made(self) -> list[dict]:
-        """PC アプリで作ったもの（新しい順）。消えたり移されたりしたファイルは ``exists`` が False。"""
+    def made(self, query: str = "", limit: int | None = None) -> list[dict]:
+        """PC アプリで作ったもの（新しい順）。消えたり移されたりしたファイルは ``exists`` が False。
+        ``query``: 題かファイル名にすべての語を含むものだけ（大文字小文字・全角半角を区別しない）。"""
         with self._lock:
             items = self._read_made()
+        words = [word for word in _fold(query).split() if word]
+        if words:
+            items = [
+                item
+                for item in items
+                if all(word in _fold(f"{item.get('title') or ''} {Path(item['path']).name}") for word in words)
+            ]
+        if limit is not None:
+            items = items[:limit]
         for item in items:
             item["name"] = Path(item["path"]).name
             item["exists"] = Path(item["path"]).is_file()
@@ -339,8 +428,10 @@ class Jobs:
 
     def made_file(self, made_id: str) -> Path | None:
         """一覧にある ``made_id`` のファイル（あるときだけ）。一覧に無いパスは決して返さない。"""
-        for item in self.made():
-            if item["id"] == made_id and item["exists"]:
+        with self._lock:
+            items = self._read_made()
+        for item in items:
+            if item["id"] == made_id and Path(item["path"]).is_file():
                 return Path(item["path"])
         return None
 
@@ -354,6 +445,12 @@ class Jobs:
                 self._order.remove(key)
         for key in old:
             shutil.rmtree(self.work / key, ignore_errors=True)
+
+
+def _fold(text: str) -> str:
+    import unicodedata
+
+    return unicodedata.normalize("NFKC", text or "").casefold()
 
 
 def free_name(path: Path) -> Path:

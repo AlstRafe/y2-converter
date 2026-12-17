@@ -95,6 +95,21 @@ class Options(unittest.TestCase):
         self.assertEqual((extract["preferredcodec"], extract["preferredquality"]), ("mp3", "320"))
         self.assertTrue(o["noplaylist"])
 
+    def test_tags_and_a_square_cover_for_audio(self):
+        o = core.build_opts("mp3", self.folder, split_artist=True, square_cover=True)
+        keys = [p["key"] for p in o["postprocessors"]]
+        self.assertLess(keys.index("MetadataParser"), keys.index("FFmpegMetadata"))
+        self.assertEqual(o["postprocessors"][keys.index("MetadataParser")]["when"], "post_process")
+        self.assertIn("crop=", " ".join(o["postprocessor_args"]["thumbnailsconvertor+ffmpeg_o"]))
+        video = core.build_opts("mp4", self.folder, split_artist=True, square_cover=True)
+        self.assertNotIn("MetadataParser", [p["key"] for p in video["postprocessors"]])
+        self.assertNotIn("postprocessor_args", video)
+        import re
+
+        found = re.match(core.ARTIST_TITLE, "YOASOBI – アイドル (Official Video)")
+        self.assertEqual((found["artist"], found["title"]), ("YOASOBI", "アイドル (Official Video)"))
+        self.assertIsNone(re.match(core.ARTIST_TITLE, "Song-Title"))
+
     def test_mp4_height_and_compat(self):
         o = core.build_opts("mp4", self.folder, max_height=1080)
         self.assertIn("[height<=1080]", o["format"])

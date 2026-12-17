@@ -1105,7 +1105,9 @@ progress::-moz-progress-bar {
   display: block;
   margin: 0.75rem 0 0.4rem;
 }
-.batch textarea {
+.batch textarea,
+#watch-url,
+.made-search input {
   box-sizing: border-box;
   width: 100%;
   padding: 0.6rem 0.75rem;
@@ -1133,4 +1135,45 @@ progress::-moz-progress-bar {
 }
 .batch-list .error {
   color: var(--warn);
+}
+/* PC app: search what was made, watched playlists, folders and choices */
+.made-search {
+  margin: 0 0 0.5rem;
+}
+.watch-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.watch-list,
+.checks {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.watch-list .hint {
+  color: var(--soft);
+}
+.folders {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0.75rem 0 0;
+}
+.folders dt {
+  font-weight: 700;
+}
+.folders dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 40rem) {
+  .folders {
+    grid-template-columns: 1fr;
+  }
 }
