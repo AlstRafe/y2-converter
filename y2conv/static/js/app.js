@@ -1,7 +1,8 @@
 // 変換のページ（index.html）: リンクを読み込み → 形式と画質を選ぶ → 変換の進み具合を追う → ダウンロード。
 // 文はページの言語でサーバーが渡す（#words）。スクリプトが動かなくてもページは読める（変換だけできない）。
 // この端末に残すもの（localStorage）: 最後に選んだ形式と音質・画質（y2.choice）、最近作ったファイル（y2.made、
-// サーバーから消えるまで）。
+// サーバーから消えるまで）。PC アプリ（data-made）では、ファイルは PC の保存先に移り、一覧はアプリが覚えている
+// （/api/made）。「開く」「フォルダーで表示」はアプリが Windows に頼む。
 (function () {
   "use strict";
   var tool = document.getElementById("tool");
@@ -23,6 +24,8 @@
     again = $("again");
   var CHOICE = "y2.choice",
     MADE = "y2.made";
+  var pc = !!tool.dataset.made; // PC アプリの中
+  var lastMade = null; // PC アプリ: いま完成したファイルの ID
   var current = null; // 読み込んだ動画の情報
   var polling = 0;
   var loading = false;
@@ -379,6 +382,7 @@
   }
 
   function finish(id, s) {
+    if (pc) return finishOnPc(id, s);
     bar.value = 100;
     jobState.textContent = say("done") + (s.filename ? " · " + s.filename : "");
     download.href = tool.dataset.jobs + encodeURIComponent(id) + "/file";
@@ -399,8 +403,76 @@
     made();
   }
 
+  // PC アプリ: 保存先に移ったファイル。「開く」「フォルダーで表示」
+  function finishOnPc(id, s) {
+    bar.value = 100;
+    jobState.textContent = say("saved") + (s.filename ? " · " + s.filename : "");
+    $("expires").textContent = s.size ? size(s.size) : "";
+    lastMade = id;
+    ready.hidden = false;
+    $("open-file").focus();
+    made();
+  }
+
+  function openMade(id, how) {
+    post(tool.dataset.made + "/" + encodeURIComponent(id) + "/open", { how: how }).catch(function (error) {
+      show((error && error.message) || say("missing"), "error");
+      made();
+    });
+  }
+
+  function madeOnPc() {
+    fetch(tool.dataset.made)
+      .then(answer)
+      .then(function (data) {
+        var box = $("made"),
+          ul = $("made-list");
+        ul.textContent = "";
+        (data.items || []).slice(0, 10).forEach(function (item) {
+          var li = document.createElement("li");
+          var name = document.createElement(item.exists ? "button" : "span");
+          name.textContent = item.name;
+          var note = document.createElement("span");
+          note.className = "hint";
+          note.textContent = item.exists
+            ? (item.size ? size(item.size) + " · " : "") +
+              new Date(item.at * 1000).toLocaleString(document.documentElement.lang, {
+                dateStyle: "short",
+                timeStyle: "short",
+              })
+            : say("missing");
+          if (item.exists) {
+            name.type = "button";
+            name.className = "more made-open";
+            name.addEventListener("click", function () {
+              openMade(item.id, "open");
+            });
+            var where = document.createElement("button");
+            where.type = "button";
+            where.className = "more";
+            where.textContent = say("show");
+            where.addEventListener("click", function () {
+              openMade(item.id, "show");
+            });
+            li.append(name, note, where);
+          } else {
+            li.className = "gone";
+            li.append(name, " ", note);
+          }
+          ul.append(li);
+        });
+        $("made-title").textContent = say("made_title");
+        $("made-folder").textContent = data.folder || "";
+        box.hidden = !ul.children.length;
+      })
+      .catch(function () {
+        // 一覧が読めない: 出さないだけ
+      });
+  }
+
   // この端末で最近作ったもの（サーバーから消えるまで、5 件まで）
   function made() {
+    if (pc) return madeOnPc();
     var now = Date.now();
     var list = (kept(MADE) || []).filter(function (item) {
       return item && item.until > now && /^[0-9a-f]{32}$/.test(item.id);
@@ -460,6 +532,19 @@
     });
   }
   made();
+  if (pc) {
+    $("open-file").addEventListener("click", function () {
+      if (lastMade) openMade(lastMade, "open");
+    });
+    $("show-file").addEventListener("click", function () {
+      if (lastMade) openMade(lastMade, "show");
+    });
+    $("open-folder").addEventListener("click", function () {
+      post(tool.dataset.folder, {}).catch(function (error) {
+        show((error && error.message) || "", "error");
+      });
+    });
+  }
   choose.addEventListener("submit", function (event) {
     event.preventDefault();
     start();

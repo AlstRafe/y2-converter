@@ -1056,3 +1056,36 @@ progress::-moz-progress-bar {
     animation: none;
   }
 }
+/* PC app: the files saved in the PC's folder (open, show in Explorer) */
+.made li:has(.made-open) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.75rem;
+}
+.made .made-open {
+  display: inline;
+  grid-column: 1 / -1;
+  min-width: 0;
+  min-height: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.made li:has(.made-open) .more:not(.made-open) {
+  min-height: 2rem;
+}
+.made li.gone {
+  color: var(--soft);
+}
+.made .made-folder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.made-folder > span {
+  min-width: 0;
+}

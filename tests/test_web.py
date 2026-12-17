@@ -268,6 +268,58 @@ class Modes(unittest.TestCase):
         self.assertNotIn('id="limits"', page)
         self.assertNotIn("30 分でサーバーから消えます", page)
 
+    def test_the_pc_app_saves_to_the_folder_and_opens_only_listed_files(self):
+        work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, work, True)
+        fake = Fake()
+        keep = work / "Downloads"
+        opened = []
+        finished = []
+        app = create_app(
+            runner=jobs.Jobs(work, convert=fake, fetch=fake_info, keep=keep, on_done=finished.append),
+            mode="pc",
+            keep=keep,
+            opener=lambda path, how: opened.append((path, how)),
+        )
+        client = app.test_client()
+        keep.mkdir()
+        (keep / "Song [dQw4w9WgXcQ].mp3").write_bytes(b"old")  # 同じ名前があっても上書きしない
+        job_id = client.post("/api/convert", json={"url": URL, "format": "mp3"}).get_json()["id"]
+        for _ in range(200):
+            state = client.get(f"/api/jobs/{job_id}").get_json()
+            if state["status"] in ("done", "error"):
+                break
+            time.sleep(0.02)
+        self.assertEqual(state["status"], "done")
+        self.assertIsNone(state["expires_in"])
+        self.assertEqual([job.id for job in finished], [job_id])  # PC アプリの通知
+        saved = Path(state["saved"])
+        self.assertEqual(saved, keep / "Song [dQw4w9WgXcQ] (2).mp3")
+        self.assertEqual((keep / "Song [dQw4w9WgXcQ].mp3").read_bytes(), b"old")
+        listed = client.get("/api/made").get_json()
+        self.assertEqual(listed["folder"], str(keep))
+        self.assertEqual([(i["id"], i["exists"], i["name"]) for i in listed["items"]], [(job_id, True, saved.name)])
+        self.assertNotIn("path", listed["items"][0])
+        for how in ("open", "show"):
+            self.assertEqual(client.post(f"/api/made/{job_id}/open", json={"how": how}).status_code, 200)
+        self.assertEqual(client.post(f"/api/made/{job_id}/open", json={"how": "run"}).status_code, 400)
+        self.assertEqual(client.post("/api/made/" + "b" * 32 + "/open", json={"how": "open"}).status_code, 404)
+        self.assertEqual(client.post("/api/folder/open", json={}).status_code, 200)
+        self.assertEqual(client.post("/api/folder/open", data="x").status_code, 415)  # フォームからは来ない
+        self.assertEqual(opened, [(saved, "open"), (saved, "show"), (keep, "folder")])
+        # 前の回の仕事を片付けても、保存したファイルと一覧は残る。消されたファイルはそう出る
+        jobs.Jobs(work, convert=fake, fetch=fake_info, keep=keep)
+        self.assertTrue(saved.exists())
+        saved.unlink()
+        self.assertFalse(client.get("/api/made").get_json()["items"][0]["exists"])
+        self.assertEqual(client.post(f"/api/made/{job_id}/open", json={"how": "open"}).status_code, 404)
+
+    def test_only_the_pc_app_opens_files(self):
+        for mode in ("server", "guide"):
+            client = self.make(mode)
+            self.assertEqual(client.get("/api/made").status_code, 404)
+            self.assertEqual(client.post("/api/folder/open", json={}).status_code, 404)
+
     def test_the_hosted_site_guides_unless_told(self):
         from unittest import mock
 

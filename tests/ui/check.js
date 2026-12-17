@@ -65,13 +65,21 @@ const KANA = /[ぁ-ヿ]/;
         problems.push(`${lang}: sizes do not follow the cut (${whole} / ${part})`);
       await page.click("#choose button[type=submit]");
       await page.waitForSelector("#ready:not([hidden])", { timeout: 20000 });
+      const pc = (await page.locator("#open-file").count()) > 0;
+      if (pc) {
+        await page.click("#open-file");
+        await page.waitForSelector("#made-list li button");
+      }
       const flow = await page.evaluate(() => ({
         text: document.querySelector("#tool").innerText,
-        href: document.querySelector("#download").getAttribute("href"),
+        href: document.querySelector("#download")?.getAttribute("href"),
         made: document.querySelectorAll("#made-list li").length,
         wide: document.documentElement.scrollWidth - window.innerWidth,
+        error: document.querySelector("#state:not([hidden])")?.innerText || "",
       }));
-      if (!/\/api\/jobs\/[0-9a-f]{32}\/file$/.test(flow.href)) problems.push(`${lang}: download link ${flow.href}`);
+      if (pc && flow.error) problems.push(`${lang}: opening the saved file failed: ${flow.error}`);
+      if (!pc && !/\/api\/jobs\/[0-9a-f]{32}\/file$/.test(flow.href))
+        problems.push(`${lang}: download link ${flow.href}`);
       if (flow.made < 1) problems.push(`${lang} ${scheme}: the made file is not listed`);
       if (flow.wide > 0) problems.push(`${lang} ${scheme}: flow ${flow.wide}px wider than the screen`);
       if (lang !== "ja" && KANA.test(flow.text.replace("見本の動画", "")))

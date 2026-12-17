@@ -83,10 +83,22 @@ APP_RELEASE = "https://github.com/AlstRafe/home-page/releases/tag/app"
 
 
 def create_app(
-    mount: str = "", work: Path | None = None, runner: jobs.Jobs | None = None, mode: str = "server"
+    mount: str = "",
+    work: Path | None = None,
+    runner: jobs.Jobs | None = None,
+    mode: str = "server",
+    keep: Path | None = None,
+    opener=None,
+    on_done=None,
 ) -> Flask:
+    """``keep``（PC アプリ）: できたファイルを移す保存先（既定はこの PC のダウンロード）。``opener(path, how)``: ファイルを
+    開く（how "open"）か、エクスプローラーで選んだ状態で見せる（"show"）か、フォルダーを開く（"folder"）。
+    ``on_done(job)``: 変換が終わったら（PC アプリの通知。jobs.Jobs）。"""
     if mode not in MODES:
         raise ValueError(f"mode: {mode}")
+    if mode == "pc":
+        keep = keep or jobs.downloads()
+        opener = opener or open_on_pc
     app = Flask(__name__, static_folder=str(PACKAGE / "static"), template_folder=str(PACKAGE / "templates"))
     app.config.update(
         MAX_CONTENT_LENGTH=16 * 1024,
@@ -95,7 +107,7 @@ def create_app(
     )
     app.json.ensure_ascii = False
     app.url_map.converters["video"] = VideoIdConverter
-    queue = runner or jobs.Jobs(work or jobs.default_work())
+    queue = runner or jobs.Jobs(work or jobs.default_work(), keep=keep if mode == "pc" else None, on_done=on_done)
     app.extensions["y2conv.jobs"] = queue
     zipped: dict = {}
     zipped_lock = threading.Lock()
@@ -159,6 +171,11 @@ def create_app(
                     "range_note": "{length} を切り出します",
                     "recent_title": "この端末で最近作ったもの",
                     "paste_failed": "貼り付けを読めませんでした。欄に長押しで貼ってください。",
+                    "saved": "保存しました",
+                    "made_title": "保存したファイル",
+                    "open": "開く",
+                    "show": "フォルダーで表示",
+                    "missing": "移動か削除されています",
                 }.items()
             }
         )
@@ -301,6 +318,45 @@ def create_app(
         response.headers["Cache-Control"] = "private, no-store"
         return response
 
+    # --- PC アプリ: 保存したファイル --------------------------------------------
+
+    def _pc_only() -> None:
+        if mode != "pc" or opener is None:
+            abort(404)
+        if request.headers.get("Sec-Fetch-Site", "") == "cross-site":
+            abort(403)
+
+    @app.get("/api/made")
+    def made_list():
+        _pc_only()
+        items = [
+            {key: item.get(key) for key in ("id", "title", "kind", "name", "size", "at", "exists")}
+            for item in queue.made()
+        ]
+        return jsonify({"folder": str(queue.keep or ""), "items": items})
+
+    @app.post("/api/made/<made_id>/open")
+    def made_open(made_id: str):
+        _pc_only()
+        how = _body().get("how")
+        if how not in ("open", "show") or not jobs.JOB_ID.fullmatch(made_id):
+            return failure("bad_option", 400)
+        path = queue.made_file(made_id)
+        if path is None:
+            return failure("gone", 404)
+        opener(path, how)
+        return jsonify({"ok": True})
+
+    @app.post("/api/folder/open")
+    def folder_open():
+        _pc_only()
+        _body()
+        if queue.keep is None:
+            return failure("gone", 404)
+        queue.keep.mkdir(parents=True, exist_ok=True)
+        opener(queue.keep, "folder")
+        return jsonify({"ok": True})
+
     @app.get("/api/health")
     def health():
         return jsonify({"ok": True, "mode": mode, "ffmpeg": core.ffmpeg_available(), "load": queue.load()})
@@ -348,6 +404,19 @@ def create_app(
 
 
 # --- 補助 -------------------------------------------------------------------
+
+
+def open_on_pc(path: Path, how: str) -> None:
+    """持ち主が押したときだけ: Windows でファイルを開く・エクスプローラーで選んで見せる・フォルダーを開く。"""
+    import os
+    import subprocess
+
+    if how == "show" and os.name == "nt":
+        subprocess.Popen(["explorer", f"/select,{path}"])  # noqa: S603, S607 (一覧にあるパスだけ)
+        return
+    start = getattr(os, "startfile", None)
+    if start is not None:
+        start(str(path))
 
 
 def start_url() -> str:
