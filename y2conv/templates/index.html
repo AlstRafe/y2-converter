@@ -15,7 +15,7 @@
 <p class="go"><a class="button" href="{{ app_page }}">{{ t('PC アプリをダウンロード') }}</a></p>
 <p class="hint">{{ t('Windows 10 / 11、無料。VAL Tracker・CoreLab・NewsBridge も同じアプリに入っています。変換の道具（ffmpeg と deno）は、最初の変換のときに自動で取ってきます。') }}</p>
 </div>
-{% else %}<div class="screen tool" id="tool" data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/"{% if mode == "pc" %} data-made="{{ request.script_root }}/api/made" data-folder="{{ request.script_root }}/api/folder/open"{% endif %}>
+{% else %}<div class="screen tool" id="tool" data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/"{% if mode == "pc" %} data-made="{{ request.script_root }}/api/made" data-folder="{{ request.script_root }}/api/folder/open" data-choose="{{ request.script_root }}/api/folder/choose" data-batch="{{ request.script_root }}/api/batch"{% endif %}>
 <script type="application/json" id="words">{{ words|safe }}</script>
 <form class="load" id="load" novalidate>
 <label for="url">{{ t('YouTube のリンク') }}</label>
@@ -65,7 +65,22 @@
 {% else %}<p class="ready" id="ready" hidden><a class="button" id="download" href="#" download>{{ t('ダウンロード') }}</a> <span class="hint" id="expires"></span></p>{% endif %}
 </div>
 <p class="again" id="again" hidden><button type="button" class="more" id="reset">{{ t('別の動画') }} ›</button></p>
-<div class="made" id="made" hidden><p class="made-title" id="made-title"></p><ul id="made-list"></ul>{% if mode == "pc" %}<p class="hint made-folder"><span>{{ t('保存先') }}: <span id="made-folder"></span></span> <button type="button" class="more" id="open-folder">{{ t('フォルダーを開く') }} ›</button></p>{% endif %}</div>
+<div class="made" id="made" hidden><p class="made-title" id="made-title"></p><ul id="made-list"></ul>{% if mode == "pc" %}<p class="hint made-folder"><span>{{ t('保存先') }}: <span id="made-folder"></span></span> <button type="button" class="more" id="open-folder">{{ t('フォルダーを開く') }} ›</button>{% if can_choose %} <button type="button" class="more" id="choose-folder">{{ t('保存先を変える') }} ›</button>{% endif %}</p>{% endif %}</div>
+{% if mode == "pc" %}<details class="batch" id="batch">
+<summary>{{ t('まとめて変換（複数のリンク・再生リスト）') }}</summary>
+<form id="batch-form" novalidate>
+<label for="batch-text">{{ t('リンクを 1 行に 1 つ。再生リストのリンクは中の動画すべて（200 本まで）') }}</label>
+<textarea id="batch-text" rows="5" spellcheck="false" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…&#10;https://www.youtube.com/playlist?list=…"></textarea>
+<fieldset class="kinds">
+<legend>{{ t('形式') }}</legend>
+<label><input type="radio" name="batch-format" value="mp3" checked><span><b>MP3</b><small>320 kbps</small></span></label>
+<label><input type="radio" name="batch-format" value="m4a"><span><b>M4A</b><small>{{ t('元の音声のまま') }}</small></span></label>
+<label><input type="radio" name="batch-format" value="mp4"><span><b>MP4</b><small>{{ t('最高画質') }}</small></span></label>
+</fieldset>
+<p class="go"><button type="submit" class="button">{{ t('まとめて変換') }}</button> <span class="hint" id="batch-note" role="status" aria-live="polite"></span></p>
+</form>
+<ol class="batch-list" id="batch-list" hidden></ol>
+</details>{% endif %}
 </div>{% endif %}
 </div>
 </section>

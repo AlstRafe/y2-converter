@@ -205,6 +205,50 @@ def thumbnail_for(video_id: str, found: str | None) -> str | None:
     return None
 
 
+#: まとめて変換で 1 度に受け付ける動画の数（再生リストもここまで）。
+BATCH_MAX = 200
+
+
+def links_in(text: str) -> list[str]:
+    """貼られた文（1 行に 1 つ、空白区切りでも）の YouTube のアドレス。重複は 1 つに。"""
+    found: list[str] = []
+    for word in re.split(r"\s+", text or ""):
+        url = normalize_url(word)
+        if url and url not in found:
+            found.append(url)
+    return found[:BATCH_MAX]
+
+
+def is_playlist_url(url: str) -> bool:
+    """再生リスト（list= があり動画が無いもの、/playlist）か。"""
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return False
+    return bool(parse_qs(parsed.query).get("list")) and (parsed.path == "/playlist" or not video_id_of(url))
+
+
+def playlist_videos(url: str) -> list[dict]:
+    """再生リストの動画（{"url", "title"}、並び順、BATCH_MAX まで）。1 本ずつは調べない（extract_flat）。"""
+    yt_dlp = _yt_dlp()
+    opts = _base_opts() | {"noplaylist": False, "extract_flat": "in_playlist", "playlistend": BATCH_MAX}
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+    except yt_dlp.utils.DownloadError as e:
+        raise ConvertError(cause(e), clean_error(e)) from e
+    videos = []
+    for entry in (info or {}).get("entries") or []:
+        video_id = str((entry or {}).get("id") or "")
+        if VIDEO_ID.fullmatch(video_id):
+            videos.append(
+                {"url": f"https://www.youtube.com/watch?v={video_id}", "title": str(entry.get("title") or "")}
+            )
+    if not videos:
+        raise ConvertError("not_found")
+    return videos[:BATCH_MAX]
+
+
 def fetch_info(url: str) -> VideoInfo:
     """題名・サムネイル・長さと、実際に選べる解像度を調べる。"""
     yt_dlp = _yt_dlp()
