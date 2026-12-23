@@ -456,6 +456,23 @@ TEXTS: dict[str, dict[str, str]] = {
     # --- 上限 ---
     "{minutes} 分": {"ko": "{minutes}분", "en-GB": "{minutes} min", "zh-TW": "{minutes} 分鐘"},
     "30 分": {"ko": "30분", "en-GB": "30 min", "zh-TW": "30 分鐘"},
+    # --- 変換のしかた診断（/survey。設問と結果の文は static/js/survey-data.js） ---
+    "変換のしかた診断": {"ko": "변환 방식 진단", "en-GB": "Which format for me?", "zh-TW": "轉檔方式診斷"},
+    "迷ったら、変換のしかた診断で選ぶ": {
+        "ko": "고민된다면 변환 방식 진단으로 고르기",
+        "en-GB": "Not sure? Find the format for you",
+        "zh-TW": "拿不定主意？用轉檔方式診斷來選",
+    },
+    "使いみち、開く機器、これまでに困ったことの 7 問から、合う形式と設定がわかります。": {
+        "ko": "용도, 여는 기기, 지금까지 곤란했던 점을 묻는 7문항으로 맞는 형식과 설정을 알 수 있습니다.",
+        "en-GB": "Seven questions about what it is for, where you will play it and what has gone wrong before, and you get the format and settings that suit you.",
+        "zh-TW": "回答用途、播放裝置與遇過的困擾共 7 題，就能知道適合的格式與設定。",
+    },
+    "この診断は JavaScript を使います。": {
+        "ko": "이 진단은 JavaScript를 사용합니다.",
+        "en-GB": "This quiz needs JavaScript.",
+        "zh-TW": "這項診斷需要 JavaScript。",
+    },
     # --- 最近の変更・足もと ---
     "最近の変更": {"ko": "최근 변경", "en-GB": "Recent changes", "zh-TW": "最近的變更"},
     "リリースノート": {"ko": "릴리스 노트", "en-GB": "Release notes", "zh-TW": "版本資訊"},

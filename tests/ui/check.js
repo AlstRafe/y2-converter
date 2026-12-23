@@ -6,7 +6,7 @@ const { chromium } = require("playwright");
 const base = process.argv[2] || "http://127.0.0.1:5077";
 const LANGS = ["ja", "ko", "en-GB", "zh-TW"];
 const WIDTHS = [360, 390, 768, 1024, 1440];
-const PAGES = ["/", "/changes", "/nothing"];
+const PAGES = ["/", "/survey", "/changes", "/nothing"];
 const KANA = /[ぁ-ヿ]/;
 
 (async () => {

@@ -83,7 +83,7 @@ class Web(unittest.TestCase):
     def test_pages_in_every_language(self):
         for lang in i18n.LANGS:
             self.client.set_cookie("lang", lang)
-            for path in ("/", "/changes", "/nothing"):
+            for path in ("/", "/survey", "/changes", "/nothing"):
                 page = self.client.get(path)
                 self.assertEqual(page.status_code, 404 if path == "/nothing" else 200, (lang, path))
                 html = page.get_data(as_text=True)
@@ -100,6 +100,21 @@ class Web(unittest.TestCase):
                     )
                     for key, said in words.items():
                         self.assertIsNone(KANA.search(said), (lang, key, said))
+
+    def test_the_survey_page_and_its_choices(self):
+        page = self.client.get("/survey", environ_overrides={"SCRIPT_NAME": "/y2"}).get_data(as_text=True)
+        self.assertIn('data-summary="/survey"', page)
+        self.assertIn('data-summary=""', self.client.get("/survey").get_data(as_text=True))
+        data = (PACKAGE / "static" / "js" / "survey-data.js").read_text(encoding="utf-8")
+        for address in set(re.findall(r'href: "([^"#]+)', data)):
+            self.assertEqual(self.client.get(address).status_code, 200, address)
+        # 結果の「最初から選んでおく」は、変換の欄にある形式と音質だけ
+        choices = re.findall(r'choice: \{ format: "(\w+)", bitrate: (\d+)', data)
+        self.assertEqual(len(choices), 5)
+        form = self.client.get("/").get_data(as_text=True)
+        for kind, kbps in choices:
+            self.assertIn(f'name="format" value="{kind}"', form)
+            self.assertIn(f'name="bitrate" value="{kbps}"', form)
 
     def test_tos_note_is_on_the_page(self):
         html = self.client.get("/").get_data(as_text=True).replace("<wbr>", "")

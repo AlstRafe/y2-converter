@@ -282,6 +282,11 @@ def create_app(
         response.headers["Cache-Control"] = "public, max-age=3600"
         return response
 
+    @app.get("/survey")
+    def survey_page():
+        """変換のしかた診断: 設問・採点・結果はどれもブラウザの中（static/js/survey.js）。"""
+        return render_template("survey.html")
+
     @app.get("/changes")
     def changes_page():
         lang = g.lang
