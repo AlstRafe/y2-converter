@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ t('変換のしかた診断') }} · {{ site_name }}{% endblock %}
+{% block description %}{{ t('使いみち、開く機器、これまでに困ったことの 7 問から、合う形式と設定がわかります。') }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/survey.css') }}">{% endblock %}
+{% block main %}
+{#- 答えも結果もブラウザの中だけ（survey.js。全サイト共通の部品で、home-page の homepage/survey/ が元） #}
+<section class="band notes">
+<div class="wrap">
+<h1>{{ t('変換のしかた診断') }}</h1>
+<p class="lead">{{ t('使いみち、開く機器、これまでに困ったことの 7 問から、合う形式と設定がわかります。') }}</p>
+<div class="sv" id="survey" data-base="{{ request.script_root }}" data-summary="{% if request.script_root %}{{ request.script_root.rpartition('/')[0] }}/survey{% endif %}"{% if mode != "guide" %} data-convert{% endif %} aria-busy="true"><noscript><p>{{ t('この診断は JavaScript を使います。') }}</p></noscript></div>
+</div>
+</section>
+<script src="{{ asset('js/survey.js') }}" defer></script>
+<script src="{{ asset('js/survey-data.js') }}" defer></script>
+<script src="{{ asset('js/survey-page.js') }}" defer></script>
+{% endblock %}

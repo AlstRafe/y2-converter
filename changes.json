@@ -1,6 +1,15 @@
 {
   "changes": [
     {
+      "day": "2026-12-24",
+      "kind": "new",
+      "pr": [13],
+      "ja": "「変換のしかた診断」を加えました。使いみちや開く機器など 7 問に答えると、合う形式と設定がわかります。PC アプリでは、その形式を最初から選んでおけます。",
+      "ko": "‘변환 방식 진단’을 추가했습니다. 용도와 여는 기기 등 7문항에 답하면 맞는 형식과 설정을 알 수 있습니다. PC 앱에서는 그 형식을 기본으로 선택해 둘 수 있습니다.",
+      "en-GB": "New: find the format for you. Answer seven questions about what the file is for and where you will play it. In the PC app you can make the suggested format your default.",
+      "zh-TW": "新增「轉檔方式診斷」：回答用途與播放裝置等 7 題，就能知道適合的格式與設定。在 PC 應用程式中，還能把該格式設為預設。"
+    },
+    {
       "day": "2026-12-17",
       "kind": "new",
       "pr": [11],

@@ -4,3 +4,5 @@ instance/
 package-lock.json
 # BudouX の学習済みモデル: budoux 0.7.0 のまま（Home Page の homepage/phrases と同じ）。
 y2conv/phrases/*.json
+# 診断の設問: 1 行に 1 つの選択肢、4 言語を横に並べる。
+y2conv/static/js/survey-data.js

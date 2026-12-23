@@ -24,6 +24,7 @@
 <link rel="manifest" href="{{ url_for('manifest') }}">
 <link rel="stylesheet" href="{{ asset('css/site.css') }}">
 <script src="{{ asset('js/app.js') }}" defer></script>
+{% block head %}{% endblock %}
 </head>
 <body>
 <a class="skip" href="#main">{{ t('本文へスキップ') }}</a>
@@ -37,7 +38,7 @@
 {% block main %}{% endblock %}
 </main>
 <footer class="foot">
-<p class="foot-links"><a href="{{ url_for('changes_page') }}">{{ t('リリースノート') }}</a> <a href="{{ repository }}">{{ t('ソースコード') }}</a>{% if home %} <a href="{{ home }}">← {{ t('サイト一覧へ戻る') }}</a>{% endif %}</p>
+<p class="foot-links"><a href="{{ url_for('survey_page') }}">{{ t('変換のしかた診断') }}</a> <a href="{{ url_for('changes_page') }}">{{ t('リリースノート') }}</a> <a href="{{ repository }}">{{ t('ソースコード') }}</a>{% if home %} <a href="{{ home }}">← {{ t('サイト一覧へ戻る') }}</a>{% endif %}</p>
 <p class="legal">{{ t('YouTube は Google LLC の商標です。Y2 Converter は YouTube・Google とは関係がありません。') }}</p>
 </footer>
 </body>
