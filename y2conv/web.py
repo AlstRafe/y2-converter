@@ -29,6 +29,7 @@ from functools import cache
 from pathlib import Path
 
 from flask import Flask, Response, abort, g, jsonify, redirect, render_template, request, send_file, url_for
+from markupsafe import Markup
 from werkzeug.exceptions import HTTPException
 from werkzeug.routing import BaseConverter
 
@@ -173,6 +174,8 @@ def create_app(
             "lang": lang,
             "locale": i18n.LOCALES[lang],
             "t": lambda ja, **values: i18n.text(lang, ja, **values),
+            # label の中の短い文は 1 行のままにする（mark_page）。それでも折り返してよい見出しだけ、これを通す
+            "phrased": lambda text: Markup(phrases.mark(text, lang)),
             "site_name": NAME,
             "home": request.environ.get("homepage.home", ""),
             "theme_script": theme.THEME_SCRIPT,
