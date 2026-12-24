@@ -108,7 +108,7 @@ class Web(unittest.TestCase):
         data = (PACKAGE / "static" / "js" / "survey-data.js").read_text(encoding="utf-8")
         form = self.client.get("/").get_data(as_text=True)
         uses = set(re.findall(r'name="use" value="(\w+)"', form))
-        self.assertEqual(uses, {"mp3", "m4a", "voice", "ring", "wav", "mp4", "tv"})
+        self.assertEqual(uses, {"mp3", "m4a", "voice", "ring", "wav", "mp4", "send", "tv"})
         for address in set(re.findall(r'href: "([^"#]+)', data)):
             self.assertEqual(self.client.get(address).status_code, 200, address)
             for use in re.findall(r"[?&]use=(\w+)", address):
@@ -168,7 +168,8 @@ class Web(unittest.TestCase):
         data = json.loads(answer.get_data(as_text=True))
         self.assertEqual(data["share_target"]["params"]["text"], "text")
         for icon in data["icons"]:
-            self.assertEqual(self.client.get(icon["src"]).status_code, 200, icon["src"])
+            with self.client.get(icon["src"]) as file:
+                self.assertEqual(file.status_code, 200, icon["src"])
         self.assertIn('rel="manifest"', self.client.get("/").get_data(as_text=True))
 
     # --- API ---
@@ -252,13 +253,25 @@ class Web(unittest.TestCase):
         policy = page.headers["Content-Security-Policy"]
         for part in ("'wasm-unsafe-eval'", "worker-src 'self'", "media-src 'self' blob:"):
             self.assertIn(part, policy)
-        for name in ("engine", "worker"):
+        for name in ("engine", "help", "mp3", "aac"):
             address = re.search(rf'data-{name}="([^"]+)"', page.get_data(as_text=True)).group(1)
             with self.client.get(address) as file:
                 self.assertEqual((file.status_code, file.mimetype), (200, "text/javascript"))
         # できあがった部品の版は package.json と同じ（違えば npm run vendor）
-        wanted = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["devDependencies"]["mediabunny"]
-        self.assertIn(f"mediabunny@{wanted} ", (PACKAGE / "static/vendor/media.js").read_text(encoding="utf-8")[:200])
+        wanted = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["devDependencies"]
+        notes = (PACKAGE / "static/vendor/media.js").read_text(encoding="utf-8")[:200]
+        for part in ("mediabunny", "@mediabunny/mp3-encoder", "@mediabunny/aac-encoder"):
+            self.assertIn(f"@{wanted[part]} |", notes, part)
+
+    def test_what_only_the_browser_converter_does(self):
+        """上限の MB に収める動画と WAV は手元のファイルだけ（リンクの変換には無い）。上限は 1 つ選んである。"""
+        form = self.client.get("/").get_data(as_text=True)
+        uses = re.findall(r'class="use" data-sides="([\w ]+)"><input type="radio" name="use" value="(\w+)"', form)
+        self.assertEqual({use for sides, use in uses if sides == "file"}, {"wav", "send"})
+        limits = re.findall(r'name="limit" value="(\d+)"( checked)?', form)
+        self.assertEqual(limits, [("10", ""), ("20", " checked"), ("25", ""), ("50", "")])
+        answer = self.post("/api/convert", {"url": URL, "format": "send"})
+        self.assertEqual(answer.status_code, 400)
 
     def test_a_long_video_a_cut_past_its_end_and_a_live_stream(self):
         self.post("/api/info", {"url": URL + "long"})

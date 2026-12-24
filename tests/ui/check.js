@@ -1,6 +1,7 @@
 // Every page in every language at phone to desktop widths, light and dark: no console errors, nothing wider than the
 // screen, a one-line header, no Japanese in the other languages, and the whole convert flow (tests/ui/serve.py).
 //   node tests/ui/check.js http://127.0.0.1:5077
+const fs = require("fs");
 const { chromium } = require("playwright");
 
 const base = process.argv[2] || "http://127.0.0.1:5077";
@@ -82,6 +83,146 @@ async function file(page, where) {
   await look(page, `${where} file`);
 }
 
+/** A WAV file of one note. */
+function tone(hertz, seconds, rate = 44100) {
+  const data = Buffer.alloc(44 + rate * seconds * 2);
+  data.write("RIFF", 0);
+  data.writeUInt32LE(data.length - 8, 4);
+  data.write("WAVEfmt ", 8);
+  data.writeUInt32LE(16, 16);
+  data.writeUInt16LE(1, 20); // PCM
+  data.writeUInt16LE(1, 22); // one channel
+  data.writeUInt32LE(rate, 24);
+  data.writeUInt32LE(rate * 2, 28);
+  data.writeUInt16LE(2, 32);
+  data.writeUInt16LE(16, 34);
+  data.write("data", 36);
+  data.writeUInt32LE(data.length - 44, 40);
+  for (let i = 0; i < rate * seconds; i++)
+    data.writeInt16LE(Math.round(9000 * Math.sin((2 * Math.PI * hertz * i) / rate)), 44 + i * 2);
+  return data;
+}
+
+/** What was chosen, once every file has been read: how long each is, or why it cannot be read. */
+async function listed(page, count) {
+  await page.waitForFunction(
+    (n) => {
+      const notes = [...document.querySelectorAll("#files li small")];
+      return notes.length === n && notes.every((note) => note.textContent);
+    },
+    count,
+    { timeout: 20000 },
+  );
+  return page.$$eval("#files li", (rows) =>
+    rows.map((li) => (li.className === "bad" ? "bad" : li.children[1].innerText)),
+  );
+}
+
+/** Several at once: a file that cannot be read stops nothing, and two sounds become one MP3 from the button at hand. */
+async function several(page, where) {
+  await page.goto(base + "/?side=file&use=voice");
+  await page.setInputFiles("#file", [
+    { name: "broken.mp4", mimeType: "video/mp4", buffer: Buffer.from("not a video") },
+    { name: "one.wav", mimeType: "audio/wav", buffer: tone(440, 2) },
+    { name: "two.wav", mimeType: "audio/wav", buffer: tone(880, 3, 22050) },
+  ]);
+  const rows = await listed(page, 3);
+  if (rows.join() !== "bad,0:02,0:03") problems.push(`${where}: the three files read as ${rows}`);
+  await page
+    .waitForFunction(() => document.querySelector("#title").value === "one", null, { timeout: 5000 })
+    .catch(() => {
+      problems.push(`${where}: the first file that can be read is not open`);
+    });
+  if (!(await page.isVisible("#dock-go"))) problems.push(`${where}: no convert button at hand on a phone`);
+  await page.check("#join-row input");
+  await look(page, `${where} several`);
+  await page.evaluate(() => scrollTo(0, 0)); // back to the files, away from the button itself
+  await page.click("#dock-go", { timeout: 5000 });
+  await page.waitForSelector("#out-list li a", { timeout: 30000 });
+  await page.waitForSelector("#stop", { state: "hidden" });
+  const made = await length(page);
+  if ((await page.locator("#out-list li").count()) !== 1 || Math.abs(made - 5) > 0.3)
+    problems.push(`${where}: the joined MP3 is ${made} s long`);
+}
+
+/** How long the newest file plays. */
+const length = (page) =>
+  page.evaluate(async () => {
+    const sound = document.querySelector("#out-list audio, #out-list video");
+    if (!(sound.duration > 0)) await new Promise((resolve) => sound.addEventListener("loadedmetadata", resolve));
+    return sound.duration;
+  });
+
+/** A screen recording (WebM, no length in its header) made into an MP4 that fits in 10 MB, and its sound into an M4A:
+ *  Chromium on Linux has no AAC encoder of its own, so this is the one in static/vendor. */
+async function film(page, where) {
+  await page.goto(base + "/?side=file&use=send");
+  await page.click("h1"); // sound may start only after a touch
+  await page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement("canvas"), { width: 640, height: 360 });
+    const pen = canvas.getContext("2d");
+    const audio = new AudioContext();
+    const note = audio.createOscillator();
+    const ear = audio.createMediaStreamDestination();
+    note.connect(ear);
+    note.start();
+    let n = 0;
+    const draw = setInterval(() => {
+      pen.fillStyle = `hsl(${(n * 3) % 360} 80% 50%)`;
+      pen.fillRect(0, 0, 640, 360);
+      pen.fillStyle = "#000";
+      pen.fillRect((n++ * 7) % 600, 150, 40, 40);
+    }, 33);
+    const recorder = new MediaRecorder(
+      new MediaStream([...canvas.captureStream(30).getTracks(), ...ear.stream.getTracks()]),
+      { mimeType: "video/webm" },
+    );
+    const parts = [];
+    recorder.ondataavailable = ({ data }) => parts.push(data);
+    recorder.start();
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    await new Promise((resolve) => {
+      recorder.onstop = resolve;
+      recorder.stop();
+    });
+    clearInterval(draw);
+    const files = new DataTransfer();
+    files.items.add(new File(parts, "screen.webm", { type: "video/webm" }));
+    const input = document.querySelector("#file");
+    input.files = files.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.waitForSelector("#title:not([disabled])");
+  for (const [use, name] of [
+    ["send", "screen.mp4"],
+    ["m4a", "screen.m4a"],
+  ]) {
+    if (await page.isDisabled(`input[value=${use}]`)) {
+      problems.push(`${where}: “${use}” cannot be chosen: ${await page.innerText(`.use:has([value=${use}]) .much`)}`);
+      continue;
+    }
+    await page.click(`.use:has(input[value=${use}])`);
+    if (use === "send") await page.click("#mb label:first-child");
+    await page.click("#convert");
+    await page.waitForSelector(`#out-list a[download="${name}"]`, { timeout: 60000 });
+    await page.waitForSelector("#stop", { state: "hidden" });
+    const [saved] = await Promise.all([page.waitForEvent("download"), page.click(`#out-list a[download="${name}"]`)]);
+    const made = fs.readFileSync(await saved.path());
+    if (made.length > 10e6) problems.push(`${where}: ${name} is ${made.length} bytes`);
+    // What was made is opened again by the page itself (this Chromium may not play H.264 or AAC)
+    await page.setInputFiles("#file", { name, mimeType: "video/mp4", buffer: made });
+    await page
+      .waitForFunction(
+        (said) => document.querySelector("#meta").textContent.includes(said),
+        use === "send" ? "AVC" : "AAC",
+        { timeout: 10000 },
+      )
+      .catch(() => problems.push(`${where}: ${name} reads as something else`));
+    const [, seconds] = /^0:0(\d)/.exec(await page.innerText("#meta")) || [];
+    if (!(seconds >= 2 && seconds <= 3)) problems.push(`${where}: ${name} is ${await page.innerText("#meta")}`);
+  }
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
   for (const lang of LANGS) {
@@ -127,6 +268,8 @@ async function file(page, where) {
       if (mode === "guide") await handOver(page, where);
       else await link(page, where, mode === "pc");
       await file(page, where);
+      await several(page, where);
+      if (lang === LANGS[0] && scheme === "light") await film(page, where);
       await context.close();
     }
   }

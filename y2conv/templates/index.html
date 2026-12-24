@@ -8,15 +8,15 @@
 {%- macro use(value, code, title, detail, sides="file link") %}<div class="use" data-sides="{{ sides }}"><input type="radio" name="use" value="{{ value }}" aria-labelledby="use-{{ value }}"{% if value == "mp3" %} checked{% endif %}><span class="row" id="use-{{ value }}"><b class="code{% if code.isascii() %} latin{% endif %}">{{ code }}</b><span class="for">{{ title }}<small>{{ detail }}</small></span><span class="much"></span></span></div>{% endmacro %}
 {%- macro tab(side, letter, name) %}<button type="button" role="tab" id="tab-{{ side }}" aria-controls="side-{{ side }}" aria-selected="{{ 'true' if side == first_side else 'false' }}"{% if side != first_side %} tabindex="-1"{% endif %}><b aria-hidden="true">{{ letter }}</b>{{ name }}</button>{% endmacro %}
 {% block main %}
-<div class="deck" id="tool" data-mode="{{ mode }}" data-side="{{ first_side }}" data-engine="{{ asset('vendor/media.js') }}" data-worker="{{ asset('vendor/lame.worker.js') }}"{% if mode != "guide" %} data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/"{% endif %}{% if mode == "pc" %} data-made="{{ request.script_root }}/api/made" data-folder="{{ request.script_root }}/api/folder/open" data-choose="{{ request.script_root }}/api/folder/choose" data-batch="{{ request.script_root }}/api/batch"{% endif %}>
+<div class="deck" id="tool" data-mode="{{ mode }}" data-side="{{ first_side }}" data-engine="{{ asset('vendor/media.js') }}" data-help="{{ asset('vendor/media.worker.js') }}" data-mp3="{{ asset('vendor/lame.worker.js') }}" data-aac="{{ asset('vendor/aac.worker.js') }}"{% if mode != "guide" %} data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/"{% endif %}{% if mode == "pc" %} data-made="{{ request.script_root }}/api/made" data-folder="{{ request.script_root }}/api/folder/open" data-choose="{{ request.script_root }}/api/folder/choose" data-batch="{{ request.script_root }}/api/batch"{% endif %}>
 <script type="application/json" id="words">{{ words|safe }}</script>
 <section class="label" aria-labelledby="name">
 <div class="label-head">
 <h1 id="name">{{ site_name }}</h1>
-<div class="sides" role="tablist" aria-label="{{ t('変換するもの') }}">{% if mode == "guide" %}{{ tab("file", "A", t('手元のファイル')) }}{{ tab("link", "B", t('YouTube のリンク')) }}{% else %}{{ tab("link", "A", t('YouTube のリンク')) }}{{ tab("file", "B", t('手元のファイル')) }}{% endif %}</div>
+<div class="sides" role="tablist" aria-label="{{ t('変換するもの') }}">{% if mode == "guide" %}{{ tab("file", "A", t('手元のファイル')) }}{{ tab("link", "B", "YouTube") }}{% else %}{{ tab("link", "A", "YouTube") }}{{ tab("file", "B", t('手元のファイル')) }}{% endif %}</div>
 </div>
 <div class="side" id="side-file" role="tabpanel" aria-labelledby="tab-file"{% if first_side != "file" %} hidden{% endif %}>
-<label class="drop" id="drop"><input type="file" id="file" multiple accept="audio/*,video/*,.mkv,.m4a,.flac,.opus,.ts,.mts"><b>{{ t('動画か音声のファイルを選ぶ') }}</b><span>{{ t('ここに置いても読み込みます（いくつでも）') }}</span></label>
+<label class="drop" id="drop"><input type="file" id="file" multiple accept="audio/*,video/*,.mkv,.m4a,.flac,.opus,.ts,.mts"><b>{{ t('動画か音声のファイルを選ぶ') }}</b><span class="mouse">{{ t('ここに置いても、Ctrl+V で貼っても読み込みます（いくつでも）') }}</span><span class="touch">{{ t('いくつでも選べます') }}</span></label>
 <p class="private">{{ t('変換はこのブラウザの中で行い、ファイルはどこへも送りません。') }} <button type="button" class="more" id="sample">{{ t('見本の音で試す') }}</button></p>
 <ul class="files" id="files" aria-label="{{ t('選んだファイル') }}" hidden></ul>
 </div>
@@ -33,9 +33,9 @@
 <div class="lines">
 <label><span>{{ t('曲名') }}</span><input id="title" type="text" maxlength="200" autocomplete="off" spellcheck="false" disabled></label>
 <label><span>{{ t('アーティスト') }}</span><input id="artist" type="text" maxlength="200" autocomplete="off" spellcheck="false" disabled></label>
-<p class="cover-tools" id="cover-tools" hidden><span>{{ t('ジャケット') }}</span> <button type="button" class="more" id="shot" hidden>{{ t('いまの場面にする') }}</button> <label class="more pick"><input type="file" id="art-file" accept="image/jpeg,image/png">{{ t('画像を選ぶ') }}</label> <button type="button" class="more" id="no-art" hidden>{{ t('外す') }}</button></p>
-<p class="meta" id="meta"></p>
 </div>
+<p class="cover-tools" id="cover-tools" hidden><span>{{ t('ジャケット') }}</span> <button type="button" class="more" id="shot" hidden>{{ t('いまの場面にする') }}</button> <label class="more pick"><input type="file" id="art-file" accept="image/*">{{ t('画像を選ぶ') }}</label> <button type="button" class="more" id="no-art" hidden>{{ t('外す') }}</button></p>
+<p class="meta" id="meta"></p>
 </div>
 <div class="tape" id="tape">
 <svg class="reel" viewBox="0 0 100 100" aria-hidden="true"><circle class="roll left" cx="50" cy="50" r="49"/><g class="hub"><circle cx="50" cy="50" r="23"/><path d="M50 27v9M50 64v9M27 50h9M64 50h9M33.7 33.7l6.4 6.4M59.9 59.9l6.4 6.4M66.3 33.7l-6.4 6.4M40.1 59.9l-6.4 6.4"/></g></svg>
@@ -59,15 +59,19 @@
 <div class="option" data-use="mp3"><div class="chips" id="bitrates" role="radiogroup" aria-label="{{ t('音質') }}">{% for kbps in (320, 256, 192, 128) %}<label><input type="radio" name="bitrate" value="{{ kbps }}"{% if loop.first %} checked{% endif %}><span>{{ kbps }}</span></label>{% endfor %}<small>kbps</small></div><p class="hint" id="source" hidden></p></div>
 {{ use("m4a", "M4A", t('音を変えずに残す'), t('元の AAC のまま取り出す')) }}
 {{ use("voice", t('声'), t('講義や会話を小さく'), t('64 kbps モノラル、1 時間で約 27 MB')) }}
-{{ use("ring", t('着信'), t('着信音や合図に'), t('30 秒、音量をそろえてフェード')) }}
+{{ use("ring", t('着信'), t('着信音や合図に'), t('29 秒まで、音量をそろえてフェード')) }}
+<div class="option" data-use="ring"><p class="hint">{{ t('iPhone（iOS 26 以降）は、保存した音を「ファイル」で長押しして、共有のメニューから着信音にできます。Android は設定の着信音で選びます。') }}</p></div>
 {{ use("wav", "WAV", t('編集ソフトに渡す'), t('圧縮なし、16 bit'), "file") }}
 {{ use("mp4", "MP4", t('きれいなまま見る'), t('映像も音声も作り直さない')) }}
 <div class="option" data-use="mp4" data-sides="link"><div class="chips" id="heights" role="radiogroup" aria-label="{{ t('画質') }}"></div></div>
+{{ use("send", t('送る'), t('Discord やメールで送る'), t('選んだ MB に収まる MP4'), "file") }}
+<div class="option" data-use="send"><div class="chips" id="mb" role="radiogroup" aria-label="{{ t('大きさの上限') }}">{% for mb in (10, 20, 25, 50) %}<label><input type="radio" name="limit" value="{{ mb }}"{% if mb == 20 %} checked{% endif %}><span>{{ mb }}</span></label>{% endfor %}<small>MB</small></div><p class="hint" id="limit-note">{{ t('添付の上限は、Discord（無料）が 20 MB、Gmail が 25 MB です。') }}</p></div>
 {{ use("tv", "TV", t('古いテレビや iPhone で見る'), t('H.264 と AAC、1080p まで')) }}
 </fieldset>
 <div class="adjust" id="adjust">
 <label class="check"><input type="checkbox" name="level"><span>{{ t('音量をそろえる（-14 LUFS）') }} <small id="level-note"></small></span></label>
 <label class="check"><input type="checkbox" name="fade"><span>{{ t('始めと終わりをフェード') }}</span></label>
+<label class="check" id="join-row" hidden><input type="checkbox" name="join"><span>{{ t('つなげて 1 本にする') }} <small>{{ t('一覧の上から順に。曲名とジャケットは 1 つ目のもの') }}</small></span></label>
 </div>
 <p class="go"><button type="submit" class="button" id="convert" disabled>{{ t('変換する') }}</button><button type="button" class="more" id="stop" hidden>{{ t('やめる') }}</button></p>
 <p class="hint" id="load-note" hidden></p>
@@ -85,10 +89,12 @@
 <p>{{ t('YouTube は、データセンターにあるサーバーからの取得を断ります。そのため変換は、Windows の PC アプリ「Hangar」の中で、あなたの PC と回線で行います。') }}</p>
 <ol class="hand">
 <li><b>{{ t('Hangar を入れて開く') }}</b><span>{{ t('Windows 10 / 11、無料。変換の道具（ffmpeg と deno）は、最初の変換のときに自動で取ってきます。') }}</span><a class="button" href="{{ app_page }}">{{ t('PC アプリをダウンロード') }}</a></li>
-<li><b>{{ t('このリンクをコピーする') }}</b><span id="hand-link">{{ t('左の欄に貼ると、動画のリンクだけにして写せます。') }}</span><button type="button" class="button" id="copy" disabled>{{ t('リンクをコピー') }}</button></li>
+<li><b>{{ t('このリンクをコピーする') }}</b><span id="hand-link">{{ t('リンクの欄に貼ると、動画のリンクだけにして写せます。') }}</span><button type="button" class="button" id="copy" disabled>{{ t('リンクをコピー') }}</button></li>
 <li><b>{{ t('アプリの Y2 Converter に貼る') }}</b><span>{{ t('貼るとすぐ読み込み、4K や 8K の動画も、再生リストをまとめても変換できます。') }}</span></li>
 </ol>
 </section>{% endif %}
+{#- 変換のボタンが画面の外にある間、同じボタンを画面の下に（deck.js の docked） #}
+<div class="dock" id="dock" hidden><p><a href="#choose" id="dock-use"></a><span id="dock-state" hidden></span></p><button type="submit" form="choose" class="button" id="dock-go">{{ t('変換する') }}</button><button type="button" class="button" id="dock-stop" hidden>{{ t('やめる') }}</button></div>
 </div>
 <div class="leader" aria-hidden="true"></div>
 {% if mode == "pc" %}<section class="band pc-tools" aria-label="{{ t('PC アプリの道具') }}">
@@ -149,11 +155,11 @@
 <div class="scroll" tabindex="0" role="region" aria-label="{{ t('形式のちがい') }}"><table class="kinds-table">
 <thead><tr><th scope="col">{{ t('形式') }}</th><th scope="col">{{ t('中身') }}</th><th scope="col">{{ t('もとからの変化') }}</th><th scope="col">{{ t('1 分の大きさ') }}</th><th scope="col">{{ t('開けるところ') }}</th></tr></thead>
 <tbody>
-<tr><th scope="row">MP3</th><td>{{ t('LAME、320〜128 kbps') }}</td><td>{{ t('少し減る。320 kbps なら聴き分けにくい') }}</td><td>2.3 – 0.9 MB</td><td>{{ t('ほぼすべて（古い車やプレーヤーも）') }}</td></tr>
-<tr><th scope="row">M4A</th><td>{{ t('AAC') }}</td><td>{{ t('もとが AAC なら変わらない') }}</td><td>{{ t('約 {size} MB', size="1") }}</td><td>{{ t('スマホ、PC、最近の車') }}</td></tr>
-<tr><th scope="row">WAV</th><td>{{ t('圧縮なし、16 bit') }}</td><td>{{ t('変わらない（大きくなる）') }}</td><td>{{ t('約 {size} MB', size="10") }}</td><td>{{ t('編集ソフト、PC') }}</td></tr>
-<tr><th scope="row">MP4</th><td>{{ t('もとの映像と音声') }}</td><td>{{ t('変わらない（入れ物だけ）') }}</td><td>{{ t('もとの動画と同じ') }}</td><td>{{ t('もとの映像による。VP9 や AV1 は新しい機器で') }}</td></tr>
-<tr><th scope="row">TV</th><td>{{ t('H.264 と AAC、1080p まで') }}</td><td>{{ t('少し減る') }}</td><td>{{ t('約 {size} MB（1080p）', size="40") }}</td><td>{{ t('iPhone の写真、QuickTime、古いテレビ') }}</td></tr>
+<tr><th scope="row">MP3</th><td>{{ t('LAME、320〜128 kbps') }}</td><td data-label="{{ t('もとからの変化') }}">{{ t('少し減る。320 kbps なら聴き分けにくい') }}</td><td data-label="{{ t('1 分の大きさ') }}">2.3 – 0.9 MB</td><td data-label="{{ t('開けるところ') }}">{{ t('ほぼすべて（古い車やプレーヤーも）') }}</td></tr>
+<tr><th scope="row">M4A</th><td>{{ t('AAC') }}</td><td data-label="{{ t('もとからの変化') }}">{{ t('もとが AAC なら変わらない') }}</td><td data-label="{{ t('1 分の大きさ') }}">{{ t('約 {size} MB', size="1") }}</td><td data-label="{{ t('開けるところ') }}">{{ t('スマホ、PC、最近の車') }}</td></tr>
+<tr><th scope="row">WAV</th><td>{{ t('圧縮なし、16 bit') }}</td><td data-label="{{ t('もとからの変化') }}">{{ t('変わらない（大きくなる）') }}</td><td data-label="{{ t('1 分の大きさ') }}">{{ t('約 {size} MB', size="10") }}</td><td data-label="{{ t('開けるところ') }}">{{ t('編集ソフト、PC') }}</td></tr>
+<tr><th scope="row">MP4</th><td>{{ t('もとの映像と音声') }}</td><td data-label="{{ t('もとからの変化') }}">{{ t('変わらない（入れ物だけ）') }}</td><td data-label="{{ t('1 分の大きさ') }}">{{ t('もとの動画と同じ') }}</td><td data-label="{{ t('開けるところ') }}">{{ t('もとの映像による。VP9 や AV1 は新しい機器で') }}</td></tr>
+<tr><th scope="row">TV</th><td>{{ t('H.264 と AAC、1080p まで') }}</td><td data-label="{{ t('もとからの変化') }}">{{ t('少し減る') }}</td><td data-label="{{ t('1 分の大きさ') }}">{{ t('約 {size} MB（1080p）', size="40") }}</td><td data-label="{{ t('開けるところ') }}">{{ t('iPhone の写真、QuickTime、古いテレビ') }}</td></tr>
 </tbody>
 </table></div>
 <p>{{ t('YouTube の音声は AAC 約 128 kbps か Opus 約 160 kbps です。何に変換しても、もとより良くはなりません。') }} <a class="more" href="{{ url_for('survey_page') }}">{{ t('迷ったら、変換のしかた診断で選ぶ') }}</a></p>

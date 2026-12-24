@@ -256,10 +256,15 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "Choose a video or audio file",
         "zh-TW": "選擇影片或音訊檔案",
     },
-    "ここに置いても読み込みます（いくつでも）": {
-        "ko": "여기에 끌어다 놓아도 됩니다(여러 개 가능)",
-        "en-GB": "Or drop files here, as many as you like",
-        "zh-TW": "也可以拖放到這裡（可多個）",
+    "ここに置いても、Ctrl+V で貼っても読み込みます（いくつでも）": {
+        "ko": "여기에 끌어다 놓거나 Ctrl+V로 붙여 넣어도 됩니다(여러 개 가능)",
+        "en-GB": "Or drop files here, or paste with Ctrl+V, as many as you like",
+        "zh-TW": "也可以拖放到這裡，或用 Ctrl+V 貼上（可多個）",
+    },
+    "いくつでも選べます": {
+        "ko": "여러 개를 고를 수 있습니다",
+        "en-GB": "Pick as many as you like",
+        "zh-TW": "可以選多個",
     },
     "変換はこのブラウザの中で行い、ファイルはどこへも送りません。": {
         "ko": "변환은 이 브라우저 안에서 하며 파일은 어디로도 보내지 않습니다.",
@@ -310,10 +315,15 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "着信": {"ko": "벨소리", "en-GB": "Ring", "zh-TW": "鈴聲"},
     "着信音や合図に": {"ko": "벨소리나 알림음으로", "en-GB": "Ringtones and alerts", "zh-TW": "當作鈴聲或提示音"},
-    "30 秒、音量をそろえてフェード": {
-        "ko": "30초, 음량을 맞추고 페이드",
-        "en-GB": "30 seconds, levelled and faded",
-        "zh-TW": "30 秒，統一音量並淡入淡出",
+    "29 秒まで、音量をそろえてフェード": {
+        "ko": "29초까지, 음량을 맞추고 페이드",
+        "en-GB": "Up to 29 seconds, levelled and faded",
+        "zh-TW": "最長 29 秒，統一音量並淡入淡出",
+    },
+    "iPhone（iOS 26 以降）は、保存した音を「ファイル」で長押しして、共有のメニューから着信音にできます。Android は設定の着信音で選びます。": {
+        "ko": "iPhone(iOS 26 이상)에서는 저장한 소리를 ‘파일’ 앱에서 길게 눌러 공유 메뉴에서 벨소리로 지정할 수 있습니다. Android는 설정의 벨소리에서 고릅니다.",
+        "en-GB": "On an iPhone (iOS 26 or later), press and hold the saved sound in Files, then make it your ringtone from the share menu. On Android, pick it under Ringtone in Settings.",
+        "zh-TW": "iPhone（iOS 26 以上）可在「檔案」中長按儲存的聲音，從分享選單設為鈴聲。Android 請在設定的鈴聲中選擇。",
     },
     "編集ソフトに渡す": {"ko": "편집 프로그램에 넘기기", "en-GB": "For editing software", "zh-TW": "交給剪輯軟體"},
     "圧縮なし、16 bit": {"ko": "무압축, 16 bit", "en-GB": "Uncompressed, 16-bit", "zh-TW": "無壓縮，16 bit"},
@@ -323,6 +333,24 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "No re-encoding at all",
         "zh-TW": "影像與聲音都不重新編碼",
     },
+    "送る": {"ko": "전송", "en-GB": "Send", "zh-TW": "傳送"},
+    "Discord やメールで送る": {
+        "ko": "Discord나 메일로 보내기",
+        "en-GB": "For Discord or email",
+        "zh-TW": "用 Discord 或郵件傳送",
+    },
+    "選んだ MB に収まる MP4": {
+        "ko": "고른 MB 안에 들어가는 MP4",
+        "en-GB": "An MP4 that fits the limit you pick",
+        "zh-TW": "不超過所選 MB 的 MP4",
+    },
+    "大きさの上限": {"ko": "용량 상한", "en-GB": "Size limit", "zh-TW": "大小上限"},
+    "添付の上限は、Discord（無料）が 20 MB、Gmail が 25 MB です。": {
+        "ko": "첨부 상한은 Discord(무료) 20 MB, Gmail 25 MB입니다.",
+        "en-GB": "Discord (free) takes attachments up to 20 MB, Gmail up to 25 MB.",
+        "zh-TW": "附件上限：Discord（免費）20 MB，Gmail 25 MB。",
+    },
+    "長すぎます": {"ko": "너무 깁니다", "en-GB": "too long", "zh-TW": "太長"},
     "古いテレビや iPhone で見る": {
         "ko": "오래된 TV나 iPhone에서 보기",
         "en-GB": "For older TVs and iPhones",
@@ -340,6 +368,13 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "いま {n} LUFS": {"ko": "지금 {n} LUFS", "en-GB": "now {n} LUFS", "zh-TW": "目前 {n} LUFS"},
     "始めと終わりをフェード": {"ko": "시작과 끝을 페이드", "en-GB": "Fade in and out", "zh-TW": "開頭與結尾淡入淡出"},
+    "つなげて 1 本にする": {"ko": "이어서 하나로 만들기", "en-GB": "Join them into one file", "zh-TW": "接成一個檔案"},
+    "一覧の上から順に。曲名とジャケットは 1 つ目のもの": {
+        "ko": "목록 위에서부터. 곡명과 앨범 아트는 첫 번째 파일의 것",
+        "en-GB": "in the order of the list, with the title and cover of the first",
+        "zh-TW": "依清單由上到下，曲名與封面用第一個的",
+    },
+    "上へ": {"ko": "위로", "en-GB": "Move up", "zh-TW": "上移"},
     "もとの音声は約 {kbps} kbps。320 kbps にすると、変換で失うものがいちばん少なくなります。": {
         "ko": "원래 음성은 약 {kbps} kbps입니다. 320 kbps로 하면 변환에서 잃는 것이 가장 적습니다.",
         "en-GB": "The original audio is about {kbps} kbps. At 320 kbps, conversion loses the least.",
@@ -347,6 +382,11 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     # --- 変換と、できたもの ---
     "{n} 本を変換する": {"ko": "{n}개 변환하기", "en-GB": "Convert {n} files", "zh-TW": "轉換 {n} 個檔案"},
+    "{n} 本をつないで変換する": {
+        "ko": "{n}개를 이어서 변환하기",
+        "en-GB": "Join and convert {n} files",
+        "zh-TW": "接合並轉換 {n} 個檔案",
+    },
     "{n} 秒で変換": {"ko": "{n}초 만에 변환", "en-GB": "converted in {n} s", "zh-TW": "{n} 秒完成轉換"},
     "やめる": {"ko": "그만두기", "en-GB": "Stop", "zh-TW": "停止"},
     "やめました": {"ko": "그만두었습니다", "en-GB": "Stopped", "zh-TW": "已停止"},
@@ -380,6 +420,16 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "This is too large for the browser. Please choose a shorter part.",
         "zh-TW": "檔案太大，瀏覽器無法製作。請縮短範圍。",
     },
+    "この長さでは、選んだ MB に収まりません。範囲を短くするか、上限を大きくしてください。": {
+        "ko": "이 길이로는 고른 MB 안에 들어가지 않습니다. 범위를 줄이거나 상한을 올려 주세요.",
+        "en-GB": "This is too long to fit the limit you picked. Choose a shorter part or a higher limit.",
+        "zh-TW": "這個長度無法壓到所選的 MB 以內。請縮短範圍，或提高上限。",
+    },
+    "画像として読めませんでした。": {
+        "ko": "이미지로 읽지 못했습니다.",
+        "en-GB": "This could not be read as an image.",
+        "zh-TW": "無法當作圖片讀取。",
+    },
     # --- PC アプリへの案内 ---
     "YouTube の変換は PC アプリ「Hangar」で": {
         "ko": "YouTube 변환은 PC 앱 ‘Hangar’에서",
@@ -397,7 +447,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "zh-TW": "Windows 10 / 11，免費。轉換工具（ffmpeg 與 deno）會在第一次轉換時自動取得。",
     },
     "このリンクをコピーする": {"ko": "이 링크 복사하기", "en-GB": "Copy this link", "zh-TW": "複製這個連結"},
-    "左の欄に貼ると、動画のリンクだけにして写せます。": {
+    "リンクの欄に貼ると、動画のリンクだけにして写せます。": {
         "ko": "입력란에 붙여 넣으면 동영상 링크만 남겨 복사할 수 있습니다.",
         "en-GB": "Paste it in the box and only the video's own link is copied.",
         "zh-TW": "貼到輸入欄後，只會複製影片本身的連結。",

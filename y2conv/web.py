@@ -19,9 +19,11 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import html
 import json
 import logging
 import mimetypes
+import re
 import threading
 from functools import cache
 from pathlib import Path
@@ -73,6 +75,8 @@ URL_CHARACTERS = 2000
 TAG_CHARACTERS = 200
 #: リリースノートの「最近の変更」に出す行数。
 RECENT = 3
+#: これより短い文は、ボタンや欄の名前（1 行に収めるもの）。
+SENTENCE = 15
 
 
 class VideoIdConverter(BaseConverter):
@@ -197,6 +201,8 @@ def create_app(
                     "pause": "止める",
                     "convert": "変換する",
                     "convert_n": "{n} 本を変換する",
+                    "convert_joined": "{n} 本をつないで変換する",
+                    "no_room": "長すぎます",
                     "level_now": "いま {n} LUFS",
                     "took": "{n} 秒で変換",
                     "save": "保存",
@@ -211,9 +217,11 @@ def create_app(
                     "no_preview": "このファイルは、このブラウザでは再生できません。変換はできます。",
                     "unreadable": "動画か音声のファイルとして読めませんでした。",
                     "too_big": "大きすぎて、このブラウザでは作れません。範囲を短くしてください。",
+                    "too_long": "この長さでは、選んだ MB に収まりません。範囲を短くするか、上限を大きくしてください。",
+                    "bad_image": "画像として読めませんでした。",
                     "copy": "リンクをコピー",
                     "copied": "コピーしました",
-                    "hand_empty": "左の欄に貼ると、動画のリンクだけにして写せます。",
+                    "hand_empty": "リンクの欄に貼ると、動画のリンクだけにして写せます。",
                     "queued": "順番待ち",
                     "queued_n": "順番待ち（前に {n} 件）",
                     "preparing": "初回の準備中（変換の道具を取ってきています）",
@@ -244,6 +252,7 @@ def create_app(
                     "watch_seen": "{n} 本を確認済み",
                     "check_now": "今すぐ見る",
                     "remove": "外す",
+                    "move_up": "上へ",
                     "saved_choice": "保存しました",
                 }.items()
             }
@@ -253,7 +262,9 @@ def create_app(
             app_page=(request.environ.get("homepage.home", "").rstrip("/") + APP_PAGE)
             if request.environ.get("homepage.home")
             else APP_RELEASE,
-            words=json.dumps(words, ensure_ascii=False).replace("</", "<\\/"),
+            words=json.dumps({key: broken(text, lang) for key, text in words.items()}, ensure_ascii=False).replace(
+                "</", "<\\/"
+            ),
             start_url=start_url(),
             first_side=first_side(mode),
             shortcut_host=request.host + request.script_root,
@@ -631,6 +642,14 @@ def _section(body: dict):
 
 def say(lang: str, code: str) -> str:
     return i18n.text(lang, ERRORS.get(code, ERRORS["other"]))
+
+
+def broken(text: str, lang: str) -> str:
+    """スクリプトが textContent に入れる文（ボタンや名前より長いもの）に、文節の間で改行できる印（幅のない空白）を。"""
+    if len(text) < SENTENCE:
+        return text
+    held = re.sub(r"\} (?=[^\x00-\x7f])", "}\u00a0", text)  # 数と単位の間（「{n} 本」）では改行しない
+    return html.unescape(phrases.mark(held, lang).replace("<wbr>", "\u200b"))
 
 
 def failure(code: str, status: int):

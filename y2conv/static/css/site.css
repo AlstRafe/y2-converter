@@ -144,6 +144,9 @@ a {
 
 /* The header: way back to the site list first, then the name, light/dark and language. Never wraps. */
 .ln {
+  container: header / inline-size;
+  position: relative;
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -180,6 +183,9 @@ a {
 .brand span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.brand i {
+  font-style: normal;
 }
 .brand svg {
   color: var(--a);
@@ -314,6 +320,12 @@ a {
     padding-right: 0.5rem;
     font-size: 0.7rem;
     line-height: 1.2;
+  }
+}
+/* The name in full, or its first word (「Y2 Co…」 says less than 「Y2」) */
+@container header (max-width: 26rem) {
+  .brand i {
+    display: none;
   }
 }
 @media (min-width: 48rem) {

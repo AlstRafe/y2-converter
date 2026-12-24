@@ -4,7 +4,9 @@
 //   Local.scan(source, onMore)  音の形（1 秒に 20 本）と、音量をそろえるための大きさ（BS.1770）
 //   Local.limits(source)        作れない形式とその理由
 //   Local.size(source, how)     できるファイルの大きさの目安
+//   Local.fit(source, how)      「送る」: 決めた MB に収まる映像の大きさと品質（収まらなければ null）
 //   Local.make(source, how, onProgress) → { done, stop }
+//   Local.join(parts, how, onProgress)  何本かをつないで 1 本に → { done, stop }
 //   Local.sample(name)          見本の音（その場で作る）
 //   Local.zip(files)            まとめて保存（ZIP、圧縮なし）
 (() => {
@@ -27,8 +29,13 @@
   /** 部品を読み込む（1 度だけ）。 */
   function parts() {
     loading ??= import(place.media).then(async (m) => {
-      globalThis[Symbol.for("@mediabunny/mp3-encoder:workerUrl")] = place.worker;
+      // Worker は置いたファイルから（CSP で blob: を許さない）
+      globalThis[Symbol.for("mediabunny:workerUrl")] = place.help;
+      globalThis[Symbol.for("@mediabunny/mp3-encoder:workerUrl")] = place.mp3;
+      globalThis[Symbol.for("@mediabunny/aac-encoder:workerUrl")] = place.aac;
       if (!(await m.canEncodeAudio("mp3"))) m.registerMp3Encoder();
+      // Firefox と Linux のブラウザーには AAC のエンコーダーが無い（本体は使うときに初めて読み込む）
+      if (!(await m.canEncodeAudio("aac"))) m.registerAacEncoder();
       return m;
     });
     loading.catch(() => (loading = null)); // 回線の失敗: 次に選んだときにもう一度
@@ -69,6 +76,7 @@
         codec: await video.getCodec(),
         width: await video.getDisplayWidth(),
         height: await video.getDisplayHeight(),
+        rate: (await video.computePacketStats(120)).averagePacketRate,
         decodes: await video.canDecode(),
       };
     }
@@ -222,6 +230,7 @@
     m4a: { ext: "m4a" },
     mp4: { ext: "mp4", video: true },
     tv: { ext: "mp4", video: true },
+    send: { ext: "mp4", video: true },
   };
   /** そのまま MP4 に入れられる映像と音声。 */
   const FITS = { video: ["avc", "hevc", "vp9", "av1"], audio: ["aac", "opus", "mp3", "ac3", "eac3", "flac"] };
@@ -234,26 +243,65 @@
     const aac = audio && (audio.codec === "aac" || ((audio.streams || false) && (await m.canEncodeAudio("aac"))));
     if (!audio) for (const use of ["mp3", "voice", "ring", "wav", "m4a"]) no[use] = "no_sound";
     else if (!aac) no.m4a = "no_encoder";
-    if (!video) no.mp4 = no.tv = "no_picture";
+    if (!video) no.mp4 = no.tv = no.send = "no_picture";
     else {
       if (!FITS.video.includes(video.codec) || (audio && !FITS.audio.includes(audio.codec))) no.mp4 = "no_fit";
       if (!video.decodes || (audio && !aac) || !(await m.canEncodeVideo("avc", { width: 1280, height: 720 })))
-        no.tv = "no_encoder";
+        no.tv = no.send = "no_encoder";
     }
     return no;
   }
 
-  /** 1080p までに縮めた大きさ（偶数）と、その映像のビットレート。 */
-  function screen(video) {
-    const scale = Math.min(1, 1920 / Math.max(video.width, video.height), 1080 / Math.min(video.width, video.height));
+  /** 短い辺を ``edge`` まで（長い辺はその 16/9 まで）に縮めた大きさ（偶数）。 */
+  function shrunk(video, edge) {
+    const [short, long] = [Math.min(video.width, video.height), Math.max(video.width, video.height)];
+    const scale = Math.min(1, edge / short, (edge * 16) / 9 / long);
     const even = (n) => Math.max(2, Math.round((n * scale) / 2) * 2);
-    const [width, height] = [even(video.width), even(video.height)];
-    return { width, height, bitrate: Math.round(Math.max(1e6, width * height * 2.6)) };
+    return { width: even(video.width), height: even(video.height) };
+  }
+
+  /** 1080p までに縮めた大きさと、その映像のビットレート。 */
+  function screen(video) {
+    const box = shrunk(video, 1080);
+    return { ...box, bitrate: Math.round(Math.max(1e6, box.width * box.height * 2.6)) };
+  }
+
+  /** 1 画素あたりのビット: これより少ないと、H.264 は四角い模様が目立つ。小さくしてでも、これを保つ。 */
+  const CLEAR = 0.055;
+  /** 入れ物の分と、エンコーダーが目標からずれる分を残す。 */
+  const SPARE = 0.93;
+
+  /** 「送る」（``how.limit`` MB に収める）: いちばん大きく、まだきれいに見える映像。どれも無理なら null。
+   *  ゲームの録画のような 60 fps は、720p までは滑らかさを残す。もう収まっている H.264 は作り直さない（``anew`` でなければ）。 */
+  function fit(source, how, anew) {
+    const { video, audio, file, duration } = source;
+    const span = how.end - how.start;
+    const ready = video.codec === "avc" && (!audio || audio.codec === "aac") && how.start < 0.05;
+    if (ready && !anew && (file.size * span) / duration < how.limit * 1e6 * 0.98)
+      return { width: video.width, height: video.height, copy: true };
+    const room = (how.limit * 8e6 * SPARE) / span; // 1 秒に使えるビット
+    const sound = !audio ? 0 : room > 1.5e6 ? 128e3 : room > 6e5 ? 96e3 : 64e3;
+    const fast = Math.min(60, video.rate || 30);
+    const slow = Math.min(30, fast);
+    const plans = [1080, 720, 540, 480, 360, 240].map((edge) => [edge, slow]);
+    if (fast > 35) plans.unshift([1080, fast], [720, fast]);
+    for (const [edge, rate] of plans) {
+      const box = shrunk(video, edge);
+      const pixels = box.width * box.height * (slow + (rate - slow) / 2); // 増えたコマは前と似ているので半分に数える
+      if ((room - sound) / pixels < CLEAR * (edge === 240 ? 0.6 : 1)) continue;
+      const most = Math.max(4e5, pixels * 0.16); // これより多くしても見分けがつかない
+      return { ...box, rate, sound, bitrate: Math.round(Math.min(room - sound, most)) };
+    }
+    return null;
   }
 
   function size(source, how) {
     const span = how.end - how.start;
     const { audio, video, file, duration } = source;
+    if (how.use === "send") {
+      const plan = fit(source, how);
+      return !plan ? 0 : plan.copy ? (file.size * span) / duration : (span * (plan.bitrate + plan.sound)) / 8;
+    }
     const copied = audio && audio.codec === "aac" ? audio.bitrate : 160e3;
     if (how.use === "mp4") return (file.size * span) / duration;
     if (how.use === "tv") return (span * (screen(video).bitrate + (audio ? copied : 0))) / 8;
@@ -262,13 +310,14 @@
     return span * (USES[how.use].bitrate || how.bitrate) * 125;
   }
 
-  /** 音に倍率とフェードをかける（``at``: できるファイルの中の秒）。 */
+  /** 音に倍率とフェードをかける（``at``: できるファイルの中の秒。``fade`` が in か out なら、その片方だけ）。 */
   function shape(data, channels, rate, at, span, level, fade) {
     const frames = data.length / channels;
     for (let i = 0; i < frames; i++) {
       const t = at + i / rate;
       let by = level;
-      if (fade) by *= Math.min(1, t / FADE_IN, Math.max(0, span - t) / FADE_OUT);
+      if (fade)
+        by *= Math.min(1, fade === "out" ? 1 : t / FADE_IN, fade === "in" ? 1 : Math.max(0, span - t) / FADE_OUT);
       for (let c = 0; c < channels; c++) {
         const k = i * channels + c;
         data[k] = Math.max(-1, Math.min(1, data[k] * by));
@@ -289,15 +338,17 @@
     return how.cover ? { ...said, images: [how.cover] } : said;
   }
 
-  /** ``how``: { use, bitrate, start, end, level, fade, title, artist, cover }。答えの done はできたファイル（Blob）。 */
+  /** ``how``: { use, bitrate, start, end, level, fade, title, artist, cover, limit }。つなぐときは音の形もそろえる
+   *  （rate、channels）。答えの done はできたファイル（Blob）。 */
   function make(source, how, onProgress) {
     let running = null;
     let stopped = false;
-    const work = async () => {
+    const work = async (plan) => {
       const m = await parts();
       const kind = USES[how.use];
       const about = size(source, how);
       if (about > MOST) throw fail("too_big");
+      if (how.use === "send" && !plan) throw fail("too_long");
       const span = how.end - how.start;
       const target = new m.BufferTarget();
       const format =
@@ -309,10 +360,11 @@
       const output = new m.Output({ format, target });
       const tags = tagsOf(source, how);
       const { audio, video } = source;
-      const channels = kind.channels || Math.min(2, audio ? audio.channels : 2);
+      const channels = kind.channels || how.channels || Math.min(2, audio ? audio.channels : 2);
       if (kind.reads && how.level && !source.tenths) await scan(source);
       const level = kind.reads && how.level ? gain(source, how.start, how.end) : 1;
-      const rate = kind.ext === "mp3" && ![32000, 44100, 48000].includes(audio.rate) ? 44100 : audio?.rate;
+      const rate =
+        how.rate || (kind.ext === "mp3" && ![32000, 44100, 48000].includes(audio.rate) ? 44100 : audio?.rate);
 
       if (kind.reads && !audio.streams) {
         // 全部を一度に解いた音から（AudioDecoder の無いブラウザー）
@@ -348,9 +400,11 @@
       }
 
       const audioOptions = !kind.reads
-        ? how.use === "mp4"
+        ? how.use === "mp4" || plan?.copy
           ? {}
-          : { codec: "aac", bitrate: audio && audio.codec !== "aac" ? 192e3 : undefined }
+          : plan
+            ? { codec: "aac", bitrate: plan.sound, numberOfChannels: channels, forceTranscode: true }
+            : { codec: "aac", bitrate: audio && audio.codec !== "aac" ? 192e3 : undefined }
         : {
             codec: kind.ext === "mp3" ? "mp3" : "pcm-s16",
             bitrate: kind.ext === "mp3" ? (kind.bitrate || how.bitrate) * 1000 : undefined,
@@ -381,9 +435,19 @@
           ? { discard: true }
           : how.use === "tv"
             ? { codec: "avc", ...screen(video), fit: "contain", forceTranscode: true }
-            : {},
+            : plan && !plan.copy
+              ? {
+                  codec: "avc",
+                  width: plan.width,
+                  height: plan.height,
+                  bitrate: plan.bitrate,
+                  fit: "contain",
+                  forceTranscode: true,
+                  ...(plan.rate < (video.rate || 30) - 1 && { frameRate: plan.rate }),
+                }
+              : {},
         // 途中から切っても作り直さない: 映像はいちばん近い切れ目（キーフレーム）から、AAC は 0.02 秒の単位で
-        copy: how.use === "mp4" || how.use === "m4a" ? { shiftTolerance: Infinity } : {},
+        copy: how.use === "mp4" || how.use === "m4a" || plan?.copy ? { shiftTolerance: Infinity } : {},
       });
       if (!conversion.isValid) throw fail("no_encoder");
       running = conversion;
@@ -397,11 +461,85 @@
       const type = kind.video ? "video/mp4" : { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4" }[kind.ext];
       return new Blob([target.buffer], { type });
     };
+    /** 「送る」: エンコーダーが目標を超えて、できたものが収まらなければ、その分だけ絞ってもう一度。 */
+    const within = async () => {
+      let plan = fit(source, how);
+      for (let turn = 0; turn < 4; turn++) {
+        const blob = await work(plan);
+        const over = blob.size / (how.limit * 1e6);
+        if (over <= 1) return blob;
+        if (plan.copy) plan = fit(source, how, true);
+        else plan = { ...plan, bitrate: Math.round((plan.bitrate / over) * 0.94) };
+      }
+      throw fail("too_long");
+    };
+    return {
+      done: how.use === "send" ? within() : work(),
+      stop() {
+        stopped = true;
+        running?.cancel();
+      },
+    };
+  }
+
+  /** つなげる使いみち。 */
+  const JOINS = ["mp3", "voice", "wav"];
+
+  /** ``jobs``: [{ source, start, end }] を、``how`` の形でひとつながりの 1 本に。それぞれを同じ形（音の数と細かさ）で
+   *  作ってから、できた音の束をそのまま順に入れる（つなぐときには作り直さない）。 */
+  function join(jobs, how, onProgress) {
+    const total = jobs.reduce((sum, job) => sum + job.end - job.start, 0);
+    const rates = new Set(jobs.map(({ source }) => source.audio.rate));
+    const [rate] = rates;
+    const same = {
+      rate: rates.size === 1 && [32000, 44100, 48000].includes(rate) ? rate : 48000,
+      channels: Math.min(2, Math.max(...jobs.map(({ source }) => source.audio.channels))),
+    };
+    let running = null;
+    let stopped = false;
+    const work = async () => {
+      const m = await parts();
+      const pieces = [];
+      let past = 0;
+      for (const [index, { source, start, end }] of jobs.entries()) {
+        if (stopped) throw fail("stopped");
+        // フェードは、できた 1 本の始めと終わりだけ（継ぎ目では音を落とさない）
+        const fade = how.fade && (index === 0 ? "in" : index === jobs.length - 1 && "out");
+        const part = { ...how, ...same, start, end, fade, title: "", artist: "", cover: null };
+        running = make(source, part, (done) => onProgress?.((past + done * (end - start)) / total));
+        pieces.push(await running.done);
+        past += end - start;
+      }
+      const wav = USES[how.use].ext === "wav";
+      const target = new m.BufferTarget();
+      const output = new m.Output({ format: wav ? new m.WavOutputFormat() : new m.Mp3OutputFormat(), target });
+      const track = new m.EncodedAudioPacketSource(wav ? "pcm-s16" : "mp3");
+      output.addAudioTrack(track);
+      output.setMetadataTags(tagsOf(jobs[0].source, how));
+      await output.start();
+      let at = 0;
+      for (const piece of pieces) {
+        const input = new m.Input({ source: new m.BlobSource(piece), formats: m.ALL_FORMATS });
+        const sound = await input.getPrimaryAudioTrack();
+        const decoderConfig = await sound.getDecoderConfig();
+        let from = null;
+        let to = 0;
+        for await (const packet of new m.EncodedPacketSink(sound).packets()) {
+          from ??= packet.timestamp;
+          to = packet.timestamp + packet.duration - from;
+          await track.add(packet.clone({ timestamp: at + packet.timestamp - from }), { decoderConfig });
+        }
+        at += to;
+      }
+      if (stopped) throw fail("stopped");
+      await output.finalize();
+      return new Blob([target.buffer], { type: wav ? "audio/wav" : "audio/mpeg" });
+    };
     return {
       done: work(),
       stop() {
         stopped = true;
-        running?.cancel();
+        running?.stop();
       },
     };
   }
@@ -539,8 +677,11 @@
     gain,
     heard,
     limits,
+    fit,
     size,
     make,
+    JOINS,
+    join,
     sample,
     zip,
   };
