@@ -994,6 +994,15 @@ progress::-moz-progress-bar {
     font-size: 1rem;
   }
 }
+/* The narrowest phone with the largest text (/settings) */
+@container label (max-width: 14.5rem) {
+  .sides button {
+    font-size: 0.85rem;
+  }
+  .sides b {
+    display: none;
+  }
+}
 @container uses (max-width: 19rem) {
   .row {
     grid-template-columns: 4.6rem minmax(0, 1fr) auto;

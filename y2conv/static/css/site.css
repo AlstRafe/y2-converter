@@ -328,6 +328,13 @@ a {
     display: none;
   }
 }
+/* The narrowest phone with the largest text (/settings): the words stay inside their column */
+@container header (max-width: 14rem) {
+  .home-link {
+    padding-right: 0.25rem;
+    font-size: 0.6rem;
+  }
+}
 @media (min-width: 48rem) {
   :root {
     --gutter: 1.5rem;

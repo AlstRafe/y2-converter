@@ -16,7 +16,7 @@
 <div class="sides" role="tablist" aria-label="{{ t('変換するもの') }}">{% if mode == "guide" %}{{ tab("file", "A", t('手元のファイル')) }}{{ tab("link", "B", "YouTube") }}{% else %}{{ tab("link", "A", "YouTube") }}{{ tab("file", "B", t('手元のファイル')) }}{% endif %}</div>
 </div>
 <div class="side" id="side-file" role="tabpanel" aria-labelledby="tab-file"{% if first_side != "file" %} hidden{% endif %}>
-<label class="drop" id="drop"><input type="file" id="file" multiple accept="audio/*,video/*,.mkv,.m4a,.flac,.opus,.ts,.mts"><b>{{ t('動画か音声のファイルを選ぶ') }}</b><span class="mouse">{{ t('ここに置いても、Ctrl+V で貼っても読み込みます（いくつでも）') }}</span><span class="touch">{{ t('いくつでも選べます') }}</span></label>
+<label class="drop" id="drop"><input type="file" id="file" multiple accept="audio/*,video/*,.mkv,.m4a,.flac,.opus,.ts,.mts"><b>{{ phrased(t('動画か音声のファイルを選ぶ')) }}</b><span class="mouse">{{ t('ここに置いても、Ctrl+V で貼っても読み込みます（いくつでも）') }}</span><span class="touch">{{ t('いくつでも選べます') }}</span></label>
 <p class="private">{{ t('変換はこのブラウザの中で行い、ファイルはどこへも送りません。') }} <button type="button" class="more" id="sample">{{ t('見本の音で試す') }}</button></p>
 <ul class="files" id="files" aria-label="{{ t('選んだファイル') }}" hidden></ul>
 </div>
