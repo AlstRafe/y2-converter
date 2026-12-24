@@ -122,6 +122,20 @@ class Options(unittest.TestCase):
         self.assertIsNone(o["match_filter"]({"duration": 99999, "is_live": False}))
         self.assertIsNotNone(o["match_filter"]({"duration": 10, "is_live": True}))
 
+    def test_the_sound_of_an_mp3(self):
+        """声（モノラル）、音量をそろえる、フェード: ブラウザーの中の変換と同じ指定。"""
+        o = core.build_opts("mp3", self.folder, bitrate=64, mono=True)
+        self.assertEqual(o["postprocessor_args"]["extractaudio+ffmpeg_o"], ["-ac", "1"])
+        o = core.build_opts("mp3", self.folder, bitrate=192, level=True, fade=30.0, square_cover=True)
+        said = o["postprocessor_args"]["extractaudio+ffmpeg_o"]
+        self.assertEqual(said[:1] + said[2:], ["-af", "-ar", "44100"])
+        self.assertIn("loudnorm=I=-14", said[1])
+        self.assertIn("afade=t=out:st=28.000:d=2.0", said[1])
+        self.assertIn("thumbnailsconvertor+ffmpeg_o", o["postprocessor_args"])
+        # 短すぎる音はフェードしない。長さがわからないときも
+        for length in (2.0, None):
+            self.assertNotIn("postprocessor_args", core.build_opts("mp3", self.folder, fade=length))
+
     def test_m4a_keeps_the_audio(self):
         o = core.build_opts("m4a", self.folder)
         self.assertTrue(o["format"].startswith("bestaudio[ext=m4a]"))
@@ -208,6 +222,23 @@ class Convert(unittest.TestCase):
     def test_section_is_cut(self):
         out = core.convert(self.media.url, "mp3", self.folder, section=(1.0, 3.0))
         self.assertAlmostEqual(float(probe(out)["format"]["duration"]), 2.0, delta=0.5)
+
+    def test_a_title_of_ones_own_and_the_sound(self):
+        out = core.convert(
+            self.media.url,
+            "mp3",
+            self.folder,
+            bitrate=64,
+            mono=True,
+            level=True,
+            fade=3.0,
+            title="100% 自作",
+            artist="だれか",
+        )
+        found = probe(out)
+        audio = [s for s in found["streams"] if s["codec_type"] == "audio"][0]
+        self.assertEqual((audio["channels"], int(audio["bit_rate"])), (1, 64000))
+        self.assertEqual((found["format"]["tags"]["title"], found["format"]["tags"]["artist"]), ("100% 自作", "だれか"))
 
     def test_error_is_clean(self):
         with self.assertRaises(core.ConvertError) as caught:

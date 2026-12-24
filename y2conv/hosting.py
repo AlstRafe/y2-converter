@@ -12,11 +12,28 @@ from __future__ import annotations
 
 import os
 
-from y2conv import NAME, ROOT, deployed_version
+from y2conv import NAME, ROOT, deployed_version, i18n
 from y2conv.web import create_app
 
 #: クローラーに触らせないマウント下のパス（API は YouTube を呼ぶ）。
 DISALLOW = ("/api/",)
+
+
+#: サイト一覧の欄に出す使いみち: 何のためか、変換のページで選ばれる値、形式。
+USES = (
+    ("スマホや車で聴く", "mp3", "MP3"),
+    ("講義や会話を小さく", "voice", "声"),
+    ("着信音や合図に", "ring", "着信"),
+    ("編集ソフトに渡す", "wav", "WAV"),
+)
+
+
+def preview(lang: str = i18n.DEFAULT) -> dict:
+    """サイト一覧の欄: 使いみちを選ぶと、その形式が選ばれた状態で開く。"""
+    return {
+        "title": i18n.text(lang, "手元のファイルを変換"),
+        "items": [(i18n.text(lang, what), f"/?side=file&use={use}", i18n.text(lang, code)) for what, use, code in USES],
+    }
 
 
 def site(mount: str = "/y2", host: dict | None = None) -> dict:
@@ -27,7 +44,8 @@ def site(mount: str = "/y2", host: dict | None = None) -> dict:
     return {
         "app": create_app(mount=mount, work=work, mode=mode),
         "name": NAME,
-        "subtitle": "YouTube を MP3・MP4 に",
+        "subtitle": "動画と音声を MP3・WAV・MP4 に",
+        "preview": preview,
         "disallow": DISALLOW,
         "version": deployed_version,
     }

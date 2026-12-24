@@ -1,72 +1,99 @@
 {% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/deck.css') }}">
+<script src="{{ asset('js/tape.js') }}" defer></script>
+<script src="{{ asset('js/local.js') }}" defer></script>
+<script src="{{ asset('js/deck.js') }}" defer></script>{% if mode == "pc" %}
+<script src="{{ asset('js/pc.js') }}" defer></script>{% endif %}{% endblock %}
+{#- 使いみちの 1 行: 左に形式、真ん中に何のためか、右にできる大きさ。sides: どちらの面で出すか（file 手元のファイル、link YouTube） #}
+{%- macro use(value, code, title, detail, sides="file link") %}<div class="use" data-sides="{{ sides }}"><input type="radio" name="use" value="{{ value }}" aria-labelledby="use-{{ value }}"{% if value == "mp3" %} checked{% endif %}><span class="row" id="use-{{ value }}"><b class="code{% if code.isascii() %} latin{% endif %}">{{ code }}</b><span class="for">{{ title }}<small>{{ detail }}</small></span><span class="much"></span></span></div>{% endmacro %}
+{%- macro tab(side, letter, name) %}<button type="button" role="tab" id="tab-{{ side }}" aria-controls="side-{{ side }}" aria-selected="{{ 'true' if side == first_side else 'false' }}"{% if side != first_side %} tabindex="-1"{% endif %}><b aria-hidden="true">{{ letter }}</b>{{ name }}</button>{% endmacro %}
 {% block main %}
-<section class="band hero">
-<div class="wrap hero-grid">
-<div class="intro">
-<h1>{{ site_name }}</h1>
-{% if mode == "guide" %}<p class="lead">{{ t('YouTube の動画のリンクから、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換は Windows の PC アプリ「Hangar」で、あなたの PC と回線で行います。') }}</p>
-{% elif mode == "pc" %}<p class="lead">{{ t('YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換はこの PC で行い、上限はありません。') }}</p>
-{% else %}<p class="lead">{{ t('YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換はこのサーバーで行い、できたファイルは 30 分後に消えます。') }}</p>{% endif %}
+<div class="deck" id="tool" data-mode="{{ mode }}" data-side="{{ first_side }}" data-engine="{{ asset('vendor/media.js') }}" data-worker="{{ asset('vendor/lame.worker.js') }}"{% if mode != "guide" %} data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/"{% endif %}{% if mode == "pc" %} data-made="{{ request.script_root }}/api/made" data-folder="{{ request.script_root }}/api/folder/open" data-choose="{{ request.script_root }}/api/folder/choose" data-batch="{{ request.script_root }}/api/batch"{% endif %}>
+<script type="application/json" id="words">{{ words|safe }}</script>
+<section class="label" aria-labelledby="name">
+<div class="label-head">
+<h1 id="name">{{ site_name }}</h1>
+<div class="sides" role="tablist" aria-label="{{ t('変換するもの') }}">{% if mode == "guide" %}{{ tab("file", "A", t('手元のファイル')) }}{{ tab("link", "B", t('YouTube のリンク')) }}{% else %}{{ tab("link", "A", t('YouTube のリンク')) }}{{ tab("file", "B", t('手元のファイル')) }}{% endif %}</div>
+</div>
+<div class="side" id="side-file" role="tabpanel" aria-labelledby="tab-file"{% if first_side != "file" %} hidden{% endif %}>
+<label class="drop" id="drop"><input type="file" id="file" multiple accept="audio/*,video/*,.mkv,.m4a,.flac,.opus,.ts,.mts"><b>{{ t('動画か音声のファイルを選ぶ') }}</b><span>{{ t('ここに置いても読み込みます（いくつでも）') }}</span></label>
+<p class="private">{{ t('変換はこのブラウザの中で行い、ファイルはどこへも送りません。') }} <button type="button" class="more" id="sample">{{ t('見本の音で試す') }}</button></p>
+<ul class="files" id="files" aria-label="{{ t('選んだファイル') }}" hidden></ul>
+</div>
+<div class="side" id="side-link" role="tabpanel" aria-labelledby="tab-link"{% if first_side != "link" %} hidden{% endif %}>
+<form class="load" id="load" novalidate>
+<label for="url" class="unseen">{{ t('YouTube のリンク') }}</label>
+<div class="field"><input id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="{{ t('YouTube のリンクを貼る') }}" value="{{ start_url }}" required><button type="button" class="paste" id="paste" hidden>{{ t('貼り付け') }}</button>{% if mode != "guide" %}<button type="submit" class="read">{{ t('読み込む') }}</button>{% endif %}</div>
+</form>
 <p class="tos">{{ t('自分の動画か、権利者が許可した動画だけに使ってください。YouTube の利用規約は、許可のないダウンロードを認めていません。') }}</p>
 </div>
-{% if mode == "guide" %}<div class="screen tool app-only" id="app-only">
-<h2>{{ t('変換は PC アプリで') }}</h2>
-<p>{{ t('YouTube は、データセンターにあるサーバーからの取得を断ります。そのため変換は、Windows の PC アプリ「Hangar」の中で、あなたの PC と回線で行います。') }}</p>
-<p class="go"><a class="button" href="{{ app_page }}">{{ t('PC アプリをダウンロード') }}</a></p>
-<p class="hint">{{ t('Windows 10 / 11、無料。VAL Tracker・CoreLab・NewsBridge も同じアプリに入っています。変換の道具（ffmpeg と deno）は、最初の変換のときに自動で取ってきます。') }}</p>
-</div>
-{% else %}<div class="screen tool" id="tool" data-info="{{ url_for('info') }}" data-convert="{{ url_for('convert') }}" data-jobs="{{ request.script_root }}/api/jobs/"{% if mode == "pc" %} data-made="{{ request.script_root }}/api/made" data-folder="{{ request.script_root }}/api/folder/open" data-choose="{{ request.script_root }}/api/folder/choose" data-batch="{{ request.script_root }}/api/batch"{% endif %}>
-<script type="application/json" id="words">{{ words|safe }}</script>
-<form class="load" id="load" novalidate>
-<label for="url">{{ t('YouTube のリンク') }}</label>
-<div class="field"><input id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…" value="{{ start_url }}" required><button type="button" class="paste" id="paste" hidden>{{ t('貼り付け') }}</button><button type="submit">{{ t('読み込む') }}</button></div>
-</form>
 <p class="state" id="state" role="status" aria-live="polite" hidden></p>
-<div class="video" id="video" hidden>
-<img class="thumb" id="thumb" alt="" width="320" height="180" hidden>
-<div class="about"><p class="title" id="title"></p><p class="meta" id="meta"></p><p class="meta"><a class="more" id="thumb-link" href="#" target="_blank" rel="noopener noreferrer" hidden>{{ t('サムネイル画像（最大サイズ）') }} ›</a></p></div>
+<div class="card" id="card">
+<div class="cover" id="cover"><video id="player" playsinline preload="metadata" hidden></video><img id="art" alt="" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></div>
+<div class="lines">
+<label><span>{{ t('曲名') }}</span><input id="title" type="text" maxlength="200" autocomplete="off" spellcheck="false" disabled></label>
+<label><span>{{ t('アーティスト') }}</span><input id="artist" type="text" maxlength="200" autocomplete="off" spellcheck="false" disabled></label>
+<p class="cover-tools" id="cover-tools" hidden><span>{{ t('ジャケット') }}</span> <button type="button" class="more" id="shot" hidden>{{ t('いまの場面にする') }}</button> <label class="more pick"><input type="file" id="art-file" accept="image/jpeg,image/png">{{ t('画像を選ぶ') }}</label> <button type="button" class="more" id="no-art" hidden>{{ t('外す') }}</button></p>
+<p class="meta" id="meta"></p>
 </div>
-<form class="choose" id="choose" hidden>
-<fieldset class="kinds">
-<legend>{{ t('形式') }}</legend>
-<label><input type="radio" name="format" value="mp3" checked><span><b>MP3</b><small>{{ t('音声') }}</small></span></label>
-<label><input type="radio" name="format" value="m4a"><span><b>M4A</b><small>{{ t('元の音声のまま') }}</small></span></label>
-<label><input type="radio" name="format" value="mp4"><span><b>MP4</b><small>{{ t('動画') }}</small></span></label>
-</fieldset>
-<fieldset class="option" data-for="mp3">
-<legend>{{ t('音質') }}</legend>
-<div class="chips" id="bitrates">{% for kbps in (320, 256, 192, 128) %}<label><input type="radio" name="bitrate" value="{{ kbps }}"{% if loop.first %} checked{% endif %}><span><b>{{ kbps }} kbps</b><small></small></span></label>{% endfor %}</div>
-<p class="hint" id="source" hidden></p>
-</fieldset>
-<fieldset class="option" data-for="m4a" hidden>
-<legend>{{ t('音質') }}</legend>
-<p class="hint">{{ t('YouTube の音声（AAC）を再エンコードせずに取り出すので、音質は元のままです。iPhone・Android・Windows・Mac でそのまま再生できます。') }} <span id="m4a-size"></span></p>
-</fieldset>
-<fieldset class="option" data-for="mp4" hidden>
-<legend>{{ t('画質') }}</legend>
-<div class="chips" id="heights"></div>
-<label class="check"><input type="checkbox" name="compat"><span>{{ t('互換性を優先（H.264 + AAC、1080p まで）') }}</span></label>
-<p class="hint">{{ t('iPhone の写真アプリや古いテレビで再生できないときに。') }}</p>
-</fieldset>
-<details class="cut" id="cut">
-<summary>{{ t('一部だけ切り出す') }}</summary>
-<div class="cut-fields">
-<label><span>{{ t('始め') }}</span><input id="cut-start" name="start" type="text" inputmode="numeric" placeholder="0:00" autocomplete="off"></label>
-<label><span>{{ t('終わり') }}</span><input id="cut-end" name="end" type="text" inputmode="numeric" placeholder="3:33" autocomplete="off"></label>
 </div>
-<p class="hint" id="cut-note">{{ t('「分:秒」か「時:分:秒」で。MP4 はキーフレームで切るので、数秒ずれることがあります。') }}</p>
-</details>
-<p class="go"><button type="submit" class="button">{{ t('変換する') }}</button> <span class="hint" id="load-note" hidden></span></p>
-</form>
+<div class="tape" id="tape">
+<svg class="reel" viewBox="0 0 100 100" aria-hidden="true"><circle class="roll left" cx="50" cy="50" r="49"/><g class="hub"><circle cx="50" cy="50" r="23"/><path d="M50 27v9M50 64v9M27 50h9M64 50h9M33.7 33.7l6.4 6.4M59.9 59.9l6.4 6.4M66.3 33.7l-6.4 6.4M40.1 59.9l-6.4 6.4"/></g></svg>
+<div class="window"><canvas aria-hidden="true"></canvas><i class="head" hidden></i><span class="handle" data-end="from" role="slider" tabindex="0" aria-label="{{ t('始め') }}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></span><span class="handle" data-end="to" role="slider" tabindex="0" aria-label="{{ t('終わり') }}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></span></div>
+<svg class="reel" viewBox="0 0 100 100" aria-hidden="true"><circle class="roll right" cx="50" cy="50" r="49"/><g class="hub"><circle cx="50" cy="50" r="23"/><path d="M50 27v9M50 64v9M27 50h9M64 50h9M33.7 33.7l6.4 6.4M59.9 59.9l6.4 6.4M66.3 33.7l-6.4 6.4M40.1 59.9l-6.4 6.4"/></g></svg>
+</div>
+<div class="keys" id="cut">
+<button type="button" class="key" id="play" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M8 5v14l11-7z"/><path class="s" d="M7 6h4v12H7zM13 6h4v12h-4z"/></svg><span>{{ t('聴く') }}</span></button>
+<label><span>{{ t('始め') }}</span><input id="cut-start" type="text" inputmode="numeric" placeholder="0:00" autocomplete="off" disabled></label>
+<label><span>{{ t('終わり') }}</span><input id="cut-end" type="text" inputmode="numeric" placeholder="0:00" autocomplete="off" disabled></label>
+<button type="button" class="more" id="quiet" hidden>{{ t('前後の無音を切る') }}</button>
+<button type="button" class="more" id="full" hidden>{{ t('全体に戻す') }}</button>
+<p class="hint" id="cut-note" role="status"></p>
+</div>
+</section>
+
+<form class="uses" id="choose">
+<fieldset class="list">
+<legend>{{ t('何に使うかで選ぶ') }}</legend>
+{{ use("mp3", "MP3", t('スマホや車で聴く'), t('曲名とジャケット付き')) }}
+<div class="option" data-use="mp3"><div class="chips" id="bitrates" role="radiogroup" aria-label="{{ t('音質') }}">{% for kbps in (320, 256, 192, 128) %}<label><input type="radio" name="bitrate" value="{{ kbps }}"{% if loop.first %} checked{% endif %}><span>{{ kbps }}</span></label>{% endfor %}<small>kbps</small></div><p class="hint" id="source" hidden></p></div>
+{{ use("m4a", "M4A", t('音を変えずに残す'), t('元の AAC のまま取り出す')) }}
+{{ use("voice", t('声'), t('講義や会話を小さく'), t('64 kbps モノラル、1 時間で約 27 MB')) }}
+{{ use("ring", t('着信'), t('着信音や合図に'), t('30 秒、音量をそろえてフェード')) }}
+{{ use("wav", "WAV", t('編集ソフトに渡す'), t('圧縮なし、16 bit'), "file") }}
+{{ use("mp4", "MP4", t('きれいなまま見る'), t('映像も音声も作り直さない')) }}
+<div class="option" data-use="mp4" data-sides="link"><div class="chips" id="heights" role="radiogroup" aria-label="{{ t('画質') }}"></div></div>
+{{ use("tv", "TV", t('古いテレビや iPhone で見る'), t('H.264 と AAC、1080p まで')) }}
+</fieldset>
+<div class="adjust" id="adjust">
+<label class="check"><input type="checkbox" name="level"><span>{{ t('音量をそろえる（-14 LUFS）') }} <small id="level-note"></small></span></label>
+<label class="check"><input type="checkbox" name="fade"><span>{{ t('始めと終わりをフェード') }}</span></label>
+</div>
+<p class="go"><button type="submit" class="button" id="convert" disabled>{{ t('変換する') }}</button><button type="button" class="more" id="stop" hidden>{{ t('やめる') }}</button></p>
+<p class="hint" id="load-note" hidden></p>
 <div class="job" id="job" hidden>
-<progress id="bar" max="100"></progress>
+<progress id="bar" max="100" aria-label="{{ t('変換の進み具合') }}"></progress>
 <p class="job-state" id="job-state" role="status" aria-live="polite"></p>
 {% if mode == "pc" %}<p class="ready" id="ready" hidden><button type="button" class="button" id="open-file">{{ t('開く') }}</button> <button type="button" class="more" id="show-file">{{ t('フォルダーで表示') }}</button> <span class="hint" id="expires"></span></p>
-{% else %}<p class="ready" id="ready" hidden><a class="button" id="download" href="#" download>{{ t('ダウンロード') }}</a> <span class="hint" id="expires"></span></p>{% endif %}
+{% elif mode == "server" %}<p class="ready" id="ready" hidden><a class="button" id="download" href="#" download>{{ t('ダウンロード') }}</a> <span class="hint" id="expires"></span></p>
+{% endif %}</div>
+<div class="out" id="out" hidden><h2>{{ t('できたファイル') }}</h2><ul id="out-list"></ul><p class="hint">{{ t('ページを閉じると消えます。') }} <button type="button" class="more" id="save-all" hidden>{{ t('まとめて保存（ZIP）') }}</button></p></div>
+{% if mode != "guide" %}<div class="made" id="made" hidden><h2 id="made-title">{{ t('保存したファイル') if mode == "pc" else t('この端末で最近作ったもの') }}</h2>{% if mode == "pc" %}<p class="made-search"><input type="search" id="made-search" aria-label="{{ t('作ったものを探す') }}" placeholder="{{ t('作ったものを探す（題・ファイル名）') }}" autocomplete="off" spellcheck="false"></p>{% endif %}<ul id="made-list"></ul>{% if mode == "pc" %}<p class="hint" id="made-none" hidden>{{ t('見つかりませんでした') }}</p><p class="hint made-folder"><span>{{ t('保存先') }}: <span id="made-folder"></span></span> <button type="button" class="more" id="open-folder">{{ t('フォルダーを開く') }}</button>{% if can_choose %} <button type="button" class="more" id="choose-folder">{{ t('保存先を変える') }}</button>{% endif %}</p>{% endif %}</div>
+{% endif %}</form>
+{% if mode == "guide" %}<section class="uses app-only" id="app-only"{% if first_side != "link" %} hidden{% endif %}>
+<h2>{{ t('YouTube の変換は PC アプリ「Hangar」で') }}</h2>
+<p>{{ t('YouTube は、データセンターにあるサーバーからの取得を断ります。そのため変換は、Windows の PC アプリ「Hangar」の中で、あなたの PC と回線で行います。') }}</p>
+<ol class="hand">
+<li><b>{{ t('Hangar を入れて開く') }}</b><span>{{ t('Windows 10 / 11、無料。変換の道具（ffmpeg と deno）は、最初の変換のときに自動で取ってきます。') }}</span><a class="button" href="{{ app_page }}">{{ t('PC アプリをダウンロード') }}</a></li>
+<li><b>{{ t('このリンクをコピーする') }}</b><span id="hand-link">{{ t('左の欄に貼ると、動画のリンクだけにして写せます。') }}</span><button type="button" class="button" id="copy" disabled>{{ t('リンクをコピー') }}</button></li>
+<li><b>{{ t('アプリの Y2 Converter に貼る') }}</b><span>{{ t('貼るとすぐ読み込み、4K や 8K の動画も、再生リストをまとめても変換できます。') }}</span></li>
+</ol>
+</section>{% endif %}
 </div>
-<p class="again" id="again" hidden><button type="button" class="more" id="reset">{{ t('別の動画') }} ›</button></p>
-<div class="made" id="made" hidden><p class="made-title" id="made-title"></p>{% if mode == "pc" %}<p class="made-search"><input type="search" id="made-search" aria-label="{{ t('作ったものを探す') }}" placeholder="{{ t('作ったものを探す（題・ファイル名）') }}" autocomplete="off" spellcheck="false"></p>{% endif %}<ul id="made-list"></ul>{% if mode == "pc" %}<p class="hint" id="made-none" hidden>{{ t('見つかりませんでした') }}</p>{% endif %}{% if mode == "pc" %}<p class="hint made-folder"><span>{{ t('保存先') }}: <span id="made-folder"></span></span> <button type="button" class="more" id="open-folder">{{ t('フォルダーを開く') }} ›</button>{% if can_choose %} <button type="button" class="more" id="choose-folder">{{ t('保存先を変える') }} ›</button>{% endif %}</p>{% endif %}</div>
-{% if mode == "pc" %}<details class="batch" id="batch">
+<div class="leader" aria-hidden="true"></div>
+{% if mode == "pc" %}<section class="band pc-tools" aria-label="{{ t('PC アプリの道具') }}">
+<div class="wrap">
+<details class="batch" id="batch" open>
 <summary>{{ t('まとめて変換（複数のリンク・再生リスト）') }}</summary>
 <form id="batch-form" novalidate>
 <label for="batch-text">{{ t('リンクを 1 行に 1 つ。再生リストのリンクは中の動画すべて（200 本まで）') }}</label>
@@ -81,7 +108,7 @@
 </form>
 <ol class="batch-list" id="batch-list" hidden></ol>
 </details>
-<details class="batch" id="watch" data-api="{{ request.script_root }}/api/watch">
+<details class="batch" id="watch" data-api="{{ request.script_root }}/api/watch" open>
 <summary>{{ t('再生リストを見回る（新しい動画だけ自動で変換）') }}</summary>
 <form id="watch-form" novalidate>
 <label for="watch-url">{{ t('再生リストのリンク') }}</label>
@@ -99,11 +126,11 @@
 </form>
 <ul class="watch-list" id="watch-list"></ul>
 </details>
-<details class="batch" id="prefs" data-api="{{ request.script_root }}/api/prefs" data-reset="{{ request.script_root }}/api/folder/reset">
+<details class="batch" id="prefs" data-api="{{ request.script_root }}/api/prefs" data-reset="{{ request.script_root }}/api/folder/reset" open>
 <summary>{{ t('保存先と変換の設定') }}</summary>
 <dl class="folders">
-<dt>{{ t('MP3・M4A の保存先') }}</dt><dd><span id="folder-audio"></span>{% if can_choose %} <button type="button" class="more" data-choose="audio">{{ t('選ぶ') }} ›</button>{% endif %} <button type="button" class="more" data-reset="audio" hidden>{{ t('全部と同じにする') }}</button></dd>
-<dt>{{ t('MP4 の保存先') }}</dt><dd><span id="folder-video"></span>{% if can_choose %} <button type="button" class="more" data-choose="video">{{ t('選ぶ') }} ›</button>{% endif %} <button type="button" class="more" data-reset="video" hidden>{{ t('全部と同じにする') }}</button></dd>
+<dt>{{ t('MP3・M4A の保存先') }}</dt><dd><span id="folder-audio"></span>{% if can_choose %} <button type="button" class="more" data-choose="audio">{{ t('選ぶ') }}</button>{% endif %} <button type="button" class="more" data-reset="audio" hidden>{{ t('全部と同じにする') }}</button></dd>
+<dt>{{ t('MP4 の保存先') }}</dt><dd><span id="folder-video"></span>{% if can_choose %} <button type="button" class="more" data-choose="video">{{ t('選ぶ') }}</button>{% endif %} <button type="button" class="more" data-reset="video" hidden>{{ t('全部と同じにする') }}</button></dd>
 </dl>
 <ul class="checks">
 <li><label><input type="checkbox" data-pref="auto_open"> {{ t('変換が終わったらフォルダーで表示する（ゲームが前面のときは出しません）') }}</label></li>
@@ -112,52 +139,51 @@
 <li><label><input type="checkbox" data-pref="split_artist"> {{ t('「アーティスト - 曲名」の題をタグのアーティストと曲名に分ける') }}</label></li>
 <li><label><input type="checkbox" data-pref="game_wait"> {{ t('試合中とゲームが前面の間は、次の変換を始めない') }}</label></li>
 </ul>
-</details>{% endif %}
-</div>{% endif %}
+</details>
+</div>
+</section>
+{% endif %}
+<section class="band" id="quality">
+<div class="wrap">
+<h2>{{ t('形式のちがい') }}</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="{{ t('形式のちがい') }}"><table class="kinds-table">
+<thead><tr><th scope="col">{{ t('形式') }}</th><th scope="col">{{ t('中身') }}</th><th scope="col">{{ t('もとからの変化') }}</th><th scope="col">{{ t('1 分の大きさ') }}</th><th scope="col">{{ t('開けるところ') }}</th></tr></thead>
+<tbody>
+<tr><th scope="row">MP3</th><td>{{ t('LAME、320〜128 kbps') }}</td><td>{{ t('少し減る。320 kbps なら聴き分けにくい') }}</td><td>2.3 – 0.9 MB</td><td>{{ t('ほぼすべて（古い車やプレーヤーも）') }}</td></tr>
+<tr><th scope="row">M4A</th><td>{{ t('AAC') }}</td><td>{{ t('もとが AAC なら変わらない') }}</td><td>{{ t('約 {size} MB', size="1") }}</td><td>{{ t('スマホ、PC、最近の車') }}</td></tr>
+<tr><th scope="row">WAV</th><td>{{ t('圧縮なし、16 bit') }}</td><td>{{ t('変わらない（大きくなる）') }}</td><td>{{ t('約 {size} MB', size="10") }}</td><td>{{ t('編集ソフト、PC') }}</td></tr>
+<tr><th scope="row">MP4</th><td>{{ t('もとの映像と音声') }}</td><td>{{ t('変わらない（入れ物だけ）') }}</td><td>{{ t('もとの動画と同じ') }}</td><td>{{ t('もとの映像による。VP9 や AV1 は新しい機器で') }}</td></tr>
+<tr><th scope="row">TV</th><td>{{ t('H.264 と AAC、1080p まで') }}</td><td>{{ t('少し減る') }}</td><td>{{ t('約 {size} MB（1080p）', size="40") }}</td><td>{{ t('iPhone の写真、QuickTime、古いテレビ') }}</td></tr>
+</tbody>
+</table></div>
+<p>{{ t('YouTube の音声は AAC 約 128 kbps か Opus 約 160 kbps です。何に変換しても、もとより良くはなりません。') }} <a class="more" href="{{ url_for('survey_page') }}">{{ t('迷ったら、変換のしかた診断で選ぶ') }}</a></p>
 </div>
 </section>
 
-<section class="band alt" id="quality">
-<div class="wrap">
-<h2>{{ t('品質') }}</h2>
-<dl class="quality">
-<div><dt>MP3</dt><dd>{{ t('YouTube にある最高音質の音声（AAC 約 128 kbps か Opus 約 160 kbps）を、LAME で 320・256・192・128 kbps の MP3 にします。題名・投稿者・チャプターとサムネイルも埋め込みます。') }}</dd></div>
-<div><dt>M4A</dt><dd>{{ t('YouTube の音声（AAC 約 128 kbps）を再エンコードせずに取り出します。MP3 より音質が落ちず、ファイルも小さくなります。') }}</dd></div>
-<div><dt>MP4</dt><dd>{{ t('いちばん高い解像度の映像（4K・8K・60 fps・HDR も）と音声を、再エンコードせずに 1 つの MP4 にまとめます。画質は YouTube にあるもののままです。') }}</dd></div>
-<div><dt>{{ t('MP4（互換性を優先）') }}</dt><dd>{{ t('H.264 と AAC を選びます。iPhone・QuickTime・古いテレビでもそのまま再生できますが、YouTube の H.264 は 1080p までです。') }}</dd></div>
+<section class="band" id="help">
+<div class="wrap cols">
+<div>
+<h2>{{ t('困ったとき') }}</h2>
+<dl class="faq">
+<div><dt>{{ t('できたファイルが再生できない') }}</dt><dd>{{ t('音声は MP3、動画は TV で作り直してください。いちばん多くの機器で開けます。') }}</dd></div>
+<div><dt>{{ t('音が小さい') }}</dt><dd>{{ t('「音量をそろえる」を付けると、音楽配信と同じくらいの大きさ（-14 LUFS）にします。歪まないところまでしか上げません。') }}</dd></div>
+<div><dt>{{ t('ファイルを読めないと言われる') }}</dt><dd>{{ t('読めるのは MP4・MOV・MKV・WebM・TS・MP3・M4A・WAV・FLAC・OGG です。音声の種類によってはブラウザが読めないことがあり、Chrome か Edge がいちばん広く読めます。') }}</dd></div>
+<div><dt>{{ t('MP4 の始まりが数秒ずれる') }}</dt><dd>{{ t('作り直さずに切るので、プレーヤーによっては、いちばん近い切れ目から始まります。ぴったり切りたいときは TV を選んでください。') }}</dd></div>
 </dl>
-<p><a class="more" href="{{ url_for('survey_page') }}">{{ t('迷ったら、変換のしかた診断で選ぶ') }} ›</a></p>
 </div>
-</section>
-
-<section class="band" id="how">
-<div class="wrap">
-<h2>{{ t('使い方') }}</h2>
-<ol class="steps">
-{% if mode == "guide" %}<li>{{ t('PC アプリ「Hangar」をダウンロードして開き、Y2 Converter を選ぶ') }}</li>
-{% endif %}<li>{{ t('YouTube のアドレス欄か「共有」からリンクをコピーする') }}</li>
-<li>{{ t('上の欄に貼る（貼るとすぐ読み込みます）') }}</li>
-<li>{{ t('形式と、音質か画質を選んで「変換する」を押す。一部だけ欲しいときは「一部だけ切り出す」で始めと終わりを入れる') }}</li>
-{% if mode == "server" %}<li>{{ t('「ダウンロード」を押す。ファイルは 30 分でサーバーから消えます') }}</li>
-{% elif mode == "pc" %}<li>{{ t('できたファイルは「ダウンロード」フォルダーに保存されます。「開く」ですぐ再生でき、下の一覧から前に作ったものも開けます') }}</li>
-{% else %}<li>{{ t('「ダウンロード」を押して、保存する場所を選ぶ') }}</li>
-{% endif %}</ol>
-{% if mode == "server" %}<h3>{{ t('もっと早く') }}</h3>
+<div>
+{% if mode == "server" %}<h2>{{ t('もっと早く') }}</h2>
 <ul class="shortcuts">
 <li>{{ t('YouTube のアドレスの「www.youtube.com」を「{host}」に書き換えると、その動画を読み込んだ状態で開きます。', host=shortcut_host) }} <code>{{ shortcut_host }}/watch?v=…</code></li>
 <li>{{ t('スマホではこのページをホーム画面に追加すると、YouTube アプリの「共有」から Y2 Converter を選べます（Android）。') }}</li>
 </ul>{% endif %}
-</div>
-</section>
-
-<section class="band alt" id="recent">
-<div class="wrap">
 <h2>{{ t('最近の変更') }}</h2>
 <ul class="change-list">
 {% for line, said, kind_name in recent %}<li><time datetime="{{ line.day.isoformat() }}">{{ line.day.isoformat() }}</time> <span class="kind">{{ kind_name }}</span> <span>{{ said }}</span></li>
 {% else %}<li>{{ t('まだありません。') }}</li>
 {% endfor %}</ul>
-<p><a class="more" href="{{ url_for('changes_page') }}">{{ t('リリースノート') }} ›</a></p>
+<p><a class="more" href="{{ url_for('changes_page') }}">{{ t('リリースノート') }}</a></p>
+</div>
 </div>
 </section>
 {% endblock %}

@@ -35,7 +35,7 @@ def _yt_dlp():
     return yt_dlp
 
 
-MP3_BITRATES = (320, 256, 192, 128)
+MP3_BITRATES = (320, 256, 192, 128, 64)
 MP4_HEIGHTS = (4320, 2160, 1440, 1080, 720, 480, 360, 240, 144)
 #: 作れる形式と、ダウンロードのときの MIME。
 KINDS = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "mp4": "video/mp4"}
@@ -336,10 +336,15 @@ def build_opts(
     section: tuple[float, float] | None = None,
     split_artist: bool = False,
     square_cover: bool = False,
+    mono: bool = False,
+    level: bool = False,
+    fade: float | None = None,
 ) -> dict:
     """MP3・M4A・MP4 の仕事の yt-dlp の設定。``section``: 切り出す範囲（秒）。
     ``split_artist``（音声）: 「アーティスト - 曲名」の題をタグのアーティストと曲名に分ける（ファイル名はそのまま）。
-    ``square_cover``（音声）: 埋め込むサムネを真ん中の正方形に切る（音楽プレーヤーのジャケット）。"""
+    ``square_cover``（音声）: 埋め込むサムネを真ん中の正方形に切る（音楽プレーヤーのジャケット）。
+    MP3 だけ: ``mono`` 1 チャンネルに、``level`` 音量をそろえる（-14 LUFS）、``fade`` できる音の長さ（秒）で、
+    始めと終わりをフェードする。"""
     yt_dlp = _yt_dlp()
     opts = _base_opts()
     opts["outtmpl"] = {"default": str(outdir / "%(title).150B [%(id)s].%(ext)s")}
@@ -358,6 +363,9 @@ def build_opts(
             raise ConvertError("bad_option")
         opts["format"] = "bestaudio/best"
         postprocessors.append({"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": str(bitrate)})
+        shape = sound_shape(mono, level, fade)
+        if shape:
+            opts["postprocessor_args"] = {"extractaudio+ffmpeg_o": shape}
     elif kind == "m4a":
         # AAC のまま（ffmpeg は入れ物を替えるだけ）。AAC が無い動画だけ変換になる
         opts["format"] = "bestaudio[ext=m4a]/bestaudio/best"
@@ -392,7 +400,7 @@ def build_opts(
         )
     postprocessors.append({"key": "FFmpegMetadata", "add_metadata": True, "add_chapters": True})
     if embed_thumbnail and square_cover and audio:
-        opts["postprocessor_args"] = {"thumbnailsconvertor+ffmpeg_o": ["-c:v", "mjpeg", "-vf", SQUARE]}
+        opts.setdefault("postprocessor_args", {})["thumbnailsconvertor+ffmpeg_o"] = ["-c:v", "mjpeg", "-vf", SQUARE]
     if embed_thumbnail:
         opts["writethumbnail"] = True
         postprocessors.append({"key": "FFmpegThumbnailsConvertor", "format": "jpg", "when": "before_dl"})
@@ -401,6 +409,23 @@ def build_opts(
     return opts
 
 
+def sound_shape(mono: bool, level: bool, fade: float | None) -> list[str]:
+    """MP3 を作るときの ffmpeg の指定。ブラウザーの中の変換（static/js/local.js）と同じ大きさと長さ。"""
+    filters = []
+    if level:
+        filters.append("loudnorm=I=-14:TP=-1:LRA=11")
+    if fade and fade > FADE_IN + FADE_OUT:
+        filters.append(f"afade=t=in:d={FADE_IN},afade=t=out:st={fade - FADE_OUT:.3f}:d={FADE_OUT}")
+    found = ["-af", ",".join(filters)] if filters else []
+    if level:
+        found += ["-ar", "44100"]  # loudnorm は 192 kHz で答える
+    if mono:
+        found += ["-ac", "1"]
+    return found
+
+
+#: フェードの長さ（秒）。
+FADE_IN, FADE_OUT = 0.5, 2.0
 #: 「アーティスト - 曲名」（区切りは - – — のどれか、前後に空白）。
 ARTIST_TITLE = r"^(?P<artist>.+?)\s+[-–—]\s+(?P<title>.+)$"
 #: 真ん中の正方形に切る ffmpeg のフィルター。
@@ -422,8 +447,14 @@ def convert(
     progress: ProgressFn | None = None,
     split_artist: bool = False,
     square_cover: bool = False,
+    mono: bool = False,
+    level: bool = False,
+    fade: float | None = None,
+    title: str = "",
+    artist: str = "",
 ) -> Path:
-    """取り出して変換し、できた .mp3 / .m4a / .mp4 のパスを返す。"""
+    """取り出して変換し、できた .mp3 / .m4a / .mp4 のパスを返す。``title``・``artist``: タグに書く曲名とアーティスト
+    （空なら動画のもの）。"""
     if not ffmpeg_available():
         raise ConvertError("ffmpeg")
     outdir = Path(outdir)
@@ -436,8 +467,11 @@ def convert(
         compat=compat,
         embed_thumbnail=embed_thumbnail,
         section=section,
-        split_artist=split_artist,
+        split_artist=split_artist and not (title or artist),
         square_cover=square_cover,
+        mono=mono,
+        level=level,
+        fade=fade,
     )
 
     if progress:
@@ -467,6 +501,8 @@ def convert(
     yt_dlp = _yt_dlp()
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
+            if title or artist:
+                ydl.add_post_processor(_tags(title, artist), when="before_dl")
             failed = ydl.download([url])
     except yt_dlp.utils.DownloadError as e:
         raise ConvertError(cause(e), clean_error(e)) from e
@@ -476,6 +512,21 @@ def convert(
         # match_filter で飛ばされたとき（生放送）は例外にならず、ファイルが無いだけ
         raise ConvertError("live" if not failed else "other")
     return results[0]
+
+
+def _tags(title: str, artist: str):
+    """タグの曲名とアーティストを、直したものにする（yt-dlp は meta_ の付いたものを先に使う）。"""
+    from yt_dlp.postprocessor.common import PostProcessor
+
+    class Tags(PostProcessor):
+        def run(self, information: dict):
+            if title:
+                information["meta_title"] = title
+            if artist:
+                information["meta_artist"] = artist
+            return [], information
+
+    return Tags()
 
 
 def cause(e: Exception) -> str:

@@ -3,6 +3,24 @@
     {
       "day": "2026-12-24",
       "kind": "new",
+      "pr": [14],
+      "ja": "手元の動画や音声を、このページの中だけで MP3・M4A・WAV・MP4 に変換できるようにしました。ファイルはどこへも送りません。音の形を見ながら範囲を決め、前後の無音切り、音量そろえ、曲名とジャケット、まとめて変換もできます。",
+      "ko": "내 동영상과 음성을 이 페이지 안에서만 MP3·M4A·WAV·MP4로 변환할 수 있게 했습니다. 파일은 어디에도 보내지 않습니다. 소리의 모양을 보며 구간을 정하고, 앞뒤 무음 자르기, 음량 맞추기, 곡명과 앨범 아트, 여러 파일 한꺼번에 변환도 됩니다.",
+      "en-GB": "You can now convert your own video and audio files to MP3, M4A, WAV or MP4 inside this page. Nothing is uploaded. Pick the part you want on the waveform, cut the silence at both ends, even out the volume, add a title and cover, and do several files at once.",
+      "zh-TW": "現在可以直接在這個頁面裡，把自己的影片與音訊轉成 MP3、M4A、WAV、MP4，檔案不會傳到任何地方。看著波形決定範圍，還能剪掉前後的無聲、調齊音量、加上曲名與封面，也能一次轉換多個檔案。"
+    },
+    {
+      "day": "2026-12-24",
+      "kind": "better",
+      "pr": [14],
+      "ja": "画面を作り直しました。形式の名前ではなく「スマホや車で聴く」「講義や会話を小さく」のような使いみちで選べます。YouTube のリンクから作るときも、声だけの小さな MP3、着信音、音量そろえ、フェード、自分で付ける曲名が使えます（PC アプリ）。",
+      "ko": "화면을 새로 만들었습니다. 형식 이름 대신 ‘스마트폰이나 차에서 듣기’, ‘강의나 대화를 작게’처럼 용도로 고릅니다. YouTube 링크로 만들 때도 음성용 작은 MP3, 벨소리, 음량 맞추기, 페이드, 직접 붙인 곡명을 쓸 수 있습니다(PC 앱).",
+      "en-GB": "A new design: choose by what the file is for, such as “For phones and cars” or “Lectures and talks, small”, instead of by format name. YouTube links also get small speech MP3s, ringtones, even volume, fades and your own title (PC app).",
+      "zh-TW": "重新設計了畫面：不必看格式名稱，依「在手機或車上聽」「課程、談話用小檔案」等用途選擇。用 YouTube 連結轉檔時，也能做語音用的小型 MP3、鈴聲、調齊音量、淡入淡出，並自己填曲名（PC 應用程式）。"
+    },
+    {
+      "day": "2026-12-24",
+      "kind": "new",
       "pr": [13],
       "ja": "「変換のしかた診断」を加えました。使いみちや開く機器など 7 問に答えると、合う形式と設定がわかります。PC アプリでは、その形式を最初から選んでおけます。",
       "ko": "‘변환 방식 진단’을 추가했습니다. 용도와 여는 기기 등 7문항에 답하면 맞는 형식과 설정을 알 수 있습니다. PC 앱에서는 그 형식을 기본으로 선택해 둘 수 있습니다.",

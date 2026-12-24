@@ -20,11 +20,13 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "Dark mode: auto → off → on",
         "zh-TW": "深色模式：自動 → 關 → 開",
     },
-    "YouTube を MP3・MP4 に": {
-        "ko": "YouTube를 MP3·MP4로",
-        "en-GB": "YouTube to MP3 and MP4",
-        "zh-TW": "YouTube 轉 MP3、MP4",
+    # --- サイト一覧（hosting.py）とホーム画面のアプリ ---
+    "動画と音声を MP3・WAV・MP4 に": {
+        "ko": "동영상과 음성을 MP3·WAV·MP4로",
+        "en-GB": "Video and audio to MP3, WAV and MP4",
+        "zh-TW": "把影片與音訊轉成 MP3、WAV、MP4",
     },
+    "手元のファイルを変換": {"ko": "내 파일 변환하기", "en-GB": "Convert your own file", "zh-TW": "轉換自己的檔案"},
     # --- 最初の区画 ---
     "YouTube のリンク": {"ko": "YouTube 링크", "en-GB": "YouTube link", "zh-TW": "YouTube 連結"},
     "読み込む": {"ko": "불러오기", "en-GB": "Load", "zh-TW": "讀取"},
@@ -45,23 +47,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "音質": {"ko": "음질", "en-GB": "Audio quality", "zh-TW": "音質"},
     "画質": {"ko": "화질", "en-GB": "Video quality", "zh-TW": "畫質"},
     "最高": {"ko": "최고", "en-GB": "Best", "zh-TW": "最高"},
-    "元の音声は約 {kbps} kbps です。320 kbps にしても元より良くはなりませんが、変換で失うものがいちばん少なくなります。": {
-        "ko": "원본 오디오는 약 {kbps} kbps입니다. 320 kbps로 해도 원본보다 좋아지지는 않지만, 변환으로 잃는 것이 가장 적습니다.",
-        "en-GB": "The original audio is about {kbps} kbps. 320 kbps will not make it better than the original, but it loses the least in conversion.",
-        "zh-TW": "原始音訊約 {kbps} kbps。轉成 320 kbps 不會比原始更好，但轉換時損失最少。",
-    },
-    "互換性を優先（H.264 + AAC、1080p まで）": {
-        "ko": "호환성 우선 (H.264 + AAC, 1080p까지)",
-        "en-GB": "Most compatible (H.264 + AAC, up to 1080p)",
-        "zh-TW": "相容性優先（H.264 + AAC，最高 1080p）",
-    },
-    "iPhone の写真アプリや古いテレビで再生できないときに。": {
-        "ko": "iPhone 사진 앱이나 오래된 TV에서 재생되지 않을 때.",
-        "en-GB": "For when the file will not play in the iPhone Photos app or on an older TV.",
-        "zh-TW": "在 iPhone 照片 App 或舊電視上無法播放時使用。",
-    },
     "変換する": {"ko": "변환하기", "en-GB": "Convert", "zh-TW": "開始轉換"},
-    "別の動画": {"ko": "다른 동영상", "en-GB": "Another video", "zh-TW": "換一支影片"},
     "順番待ち（前に {n} 件）": {
         "ko": "대기 중 (앞에 {n}건)",
         "en-GB": "Waiting ({n} ahead)",
@@ -84,35 +70,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "zh-TW": "目前有 {n} 件正在轉換或排隊",
     },
     # --- 2026-12-15 他の変換サイトと比べて足したもの ---
-    "YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換はこのサーバーで行い、できたファイルは 30 分後に消えます。": {
-        "ko": "YouTube 동영상 링크를 붙여 넣으면 MP3(최대 320 kbps), M4A(원본 음성 그대로)나 MP4(원본 화질 그대로, 최대 8K)를 만듭니다. 변환은 이 서버에서 하며, 만든 파일은 30분 뒤에 지워집니다.",
-        "en-GB": "Paste a YouTube link and get an MP3 (up to 320 kbps), an M4A with the original audio, or an MP4 at the original quality (up to 8K). The conversion runs on this server, and the file is deleted 30 minutes later.",
-        "zh-TW": "貼上 YouTube 影片的連結，就能做出 MP3（最高 320 kbps）、M4A（保持原始音訊）或 MP4（保持原畫質，最高 8K）。轉換在這台伺服器上進行，做好的檔案 30 分鐘後刪除。",
-    },
-    "YouTube の動画のリンクから、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。": {
-        "ko": "YouTube 동영상 링크로 MP3(최대 320 kbps), M4A(원본 음성 그대로)나 MP4(원본 화질 그대로, 최대 8K)를 만듭니다.",
-        "en-GB": "Turns a YouTube link into an MP3 (up to 320 kbps), an M4A with the original audio, or an MP4 at the original quality (up to 8K).",
-        "zh-TW": "用 YouTube 影片的連結製作 MP3（最高 320 kbps）、M4A（保持原始音訊）或 MP4（保持原畫質，最高 8K）。",
-    },
     "貼り付け": {
         "ko": "붙여 넣기",
         "en-GB": "Paste",
         "zh-TW": "貼上",
-    },
-    "サムネイル画像（最大サイズ）": {
-        "ko": "썸네일 이미지(최대 크기)",
-        "en-GB": "Thumbnail image (largest size)",
-        "zh-TW": "縮圖（最大尺寸）",
-    },
-    "YouTube の音声（AAC）を再エンコードせずに取り出すので、音質は元のままです。iPhone・Android・Windows・Mac でそのまま再生できます。": {
-        "ko": "YouTube의 음성(AAC)을 다시 인코딩하지 않고 꺼내므로 음질은 원본 그대로입니다. iPhone·Android·Windows·Mac에서 바로 재생할 수 있습니다.",
-        "en-GB": "YouTube's audio (AAC) is taken out without re-encoding, so the quality stays as it is. It plays as is on iPhone, Android, Windows and Mac.",
-        "zh-TW": "直接取出 YouTube 的音訊（AAC），不重新編碼，所以音質與原本相同。iPhone、Android、Windows、Mac 都能直接播放。",
-    },
-    "一部だけ切り出す": {
-        "ko": "일부만 잘라 내기",
-        "en-GB": "Cut out a part",
-        "zh-TW": "只擷取一部分",
     },
     "始め": {
         "ko": "시작",
@@ -129,16 +90,6 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "Enter minutes:seconds or hours:minutes:seconds. MP4s are cut at keyframes, so they may be off by a few seconds.",
         "zh-TW": "請以「分:秒」或「時:分:秒」輸入。MP4 在關鍵影格處切割，可能會差幾秒。",
     },
-    "YouTube の音声（AAC 約 128 kbps）を再エンコードせずに取り出します。MP3 より音質が落ちず、ファイルも小さくなります。": {
-        "ko": "YouTube의 음성(AAC 약 128 kbps)을 다시 인코딩하지 않고 꺼냅니다. MP3보다 음질이 떨어지지 않고 파일도 작아집니다.",
-        "en-GB": "Takes YouTube's audio (AAC, about 128 kbps) out without re-encoding. No quality is lost as with MP3, and the file is smaller.",
-        "zh-TW": "直接取出 YouTube 的音訊（AAC 約 128 kbps），不重新編碼。音質不會像 MP3 那樣變差，檔案也更小。",
-    },
-    "形式と、音質か画質を選んで「変換する」を押す。一部だけ欲しいときは「一部だけ切り出す」で始めと終わりを入れる": {
-        "ko": "형식과 음질 또는 화질을 고르고 ‘변환하기’를 누릅니다. 일부만 필요하면 ‘일부만 잘라 내기’에서 시작과 끝을 넣습니다",
-        "en-GB": "Choose the format and the quality, then press Convert. For only part of it, enter a start and an end under Cut out a part",
-        "zh-TW": "選擇格式以及音質或畫質，按「開始轉換」。只要一部分時，在「只擷取一部分」輸入開始與結束",
-    },
     "もっと早く": {
         "ko": "더 빠르게",
         "en-GB": "Quicker ways",
@@ -153,11 +104,6 @@ TEXTS: dict[str, dict[str, str]] = {
         "ko": "휴대폰에서 이 페이지를 홈 화면에 추가하면 YouTube 앱의 ‘공유’에서 Y2 Converter를 고를 수 있습니다(Android).",
         "en-GB": "On a phone, add this page to your home screen and Y2 Converter appears in the YouTube app's Share menu (Android).",
         "zh-TW": "在手機上把這個頁面加到主畫面後，就能從 YouTube App 的「分享」選擇 Y2 Converter（Android）。",
-    },
-    "約 {size}": {
-        "ko": "약 {size}",
-        "en-GB": "about {size}",
-        "zh-TW": "約 {size}",
     },
     "終わりは始まりより後にしてください": {
         "ko": "끝은 시작보다 뒤로 해 주세요",
@@ -282,11 +228,6 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "Moved or deleted",
         "zh-TW": "已移動或刪除",
     },
-    "できたファイルは「ダウンロード」フォルダーに保存されます。「開く」ですぐ再生でき、下の一覧から前に作ったものも開けます": {
-        "ko": "만든 파일은 ‘다운로드’ 폴더에 저장됩니다. ‘열기’로 바로 재생할 수 있고, 아래 목록에서 전에 만든 파일도 열 수 있습니다",
-        "en-GB": "Finished files are saved in your Downloads folder. “Open” plays one straight away, and the list below opens the ones you made before",
-        "zh-TW": "完成的檔案會儲存在「下載」資料夾。按「開啟」即可播放，也能從下方列表開啟之前製作的檔案",
-    },
     "この端末で最近作ったもの": {
         "ko": "이 기기에서 최근에 만든 파일",
         "en-GB": "Made on this device recently",
@@ -296,6 +237,288 @@ TEXTS: dict[str, dict[str, str]] = {
         "ko": "붙여 넣을 내용을 읽지 못했습니다. 입력란을 길게 눌러 붙여 넣어 주세요.",
         "en-GB": "Could not read the clipboard. Press and hold the box to paste instead.",
         "zh-TW": "無法讀取剪貼簿。請長按欄位貼上。",
+    },
+    "手元の動画や音声を、ブラウザの中だけで MP3・M4A・WAV・MP4 に変換します。音の形を見て切り出し、曲名とジャケットも付けられます。YouTube のリンクは PC アプリで変換します。": {
+        "ko": "가지고 있는 동영상과 음성을 브라우저 안에서만 MP3·M4A·WAV·MP4로 변환합니다. 파형을 보며 잘라내고 곡명과 앨범 아트도 넣을 수 있습니다. YouTube 링크는 PC 앱에서 변환합니다.",
+        "en-GB": "Turn your own video and audio files into MP3, M4A, WAV or MP4 without leaving the browser. Cut by the waveform, and add a title and cover art. YouTube links are converted in the PC app.",
+        "zh-TW": "把手邊的影片或音訊，只在瀏覽器裡轉成 MP3、M4A、WAV、MP4。可以看著波形剪輯，也能加上曲名與封面。YouTube 連結則由 PC 應用程式轉換。",
+    },
+    # --- ラベル ---
+    "変換するもの": {"ko": "변환할 것", "en-GB": "What to convert", "zh-TW": "要轉換的內容"},
+    "手元のファイル": {"ko": "내 파일", "en-GB": "Your files", "zh-TW": "手邊的檔案"},
+    "YouTube のリンクを貼る": {
+        "ko": "YouTube 링크 붙여 넣기",
+        "en-GB": "Paste a YouTube link",
+        "zh-TW": "貼上 YouTube 連結",
+    },
+    "動画か音声のファイルを選ぶ": {
+        "ko": "동영상이나 음성 파일 선택",
+        "en-GB": "Choose a video or audio file",
+        "zh-TW": "選擇影片或音訊檔案",
+    },
+    "ここに置いても読み込みます（いくつでも）": {
+        "ko": "여기에 끌어다 놓아도 됩니다(여러 개 가능)",
+        "en-GB": "Or drop files here, as many as you like",
+        "zh-TW": "也可以拖放到這裡（可多個）",
+    },
+    "変換はこのブラウザの中で行い、ファイルはどこへも送りません。": {
+        "ko": "변환은 이 브라우저 안에서 하며 파일은 어디로도 보내지 않습니다.",
+        "en-GB": "Everything happens in this browser. Your files are not sent anywhere.",
+        "zh-TW": "轉換全在這個瀏覽器裡進行，檔案不會傳送到任何地方。",
+    },
+    "見本の音で試す": {"ko": "샘플 소리로 해 보기", "en-GB": "Try it with a sample", "zh-TW": "用範例聲音試試"},
+    "見本の音": {"ko": "샘플 소리", "en-GB": "Sample", "zh-TW": "範例聲音"},
+    "選んだファイル": {"ko": "선택한 파일", "en-GB": "Chosen files", "zh-TW": "已選的檔案"},
+    "ファイルを読んでいます": {"ko": "파일을 읽는 중입니다", "en-GB": "Reading the file", "zh-TW": "正在讀取檔案"},
+    "曲名": {"ko": "곡명", "en-GB": "Title", "zh-TW": "曲名"},
+    "アーティスト": {"ko": "아티스트", "en-GB": "Artist", "zh-TW": "歌手"},
+    "ジャケット": {"ko": "앨범 아트", "en-GB": "Cover", "zh-TW": "封面"},
+    "いまの場面にする": {"ko": "지금 장면으로 하기", "en-GB": "Use this frame", "zh-TW": "使用目前畫面"},
+    "画像を選ぶ": {"ko": "이미지 선택", "en-GB": "Choose an image", "zh-TW": "選擇圖片"},
+    "聴く": {"ko": "듣기", "en-GB": "Listen", "zh-TW": "試聽"},
+    "止める": {"ko": "멈춤", "en-GB": "Pause", "zh-TW": "暫停"},
+    "前後の無音を切る": {"ko": "앞뒤 무음 자르기", "en-GB": "Trim silence", "zh-TW": "剪掉前後靜音"},
+    "全体に戻す": {"ko": "전체로 되돌리기", "en-GB": "Use all of it", "zh-TW": "還原為全部"},
+    # --- 使いみち ---
+    "何に使うかで選ぶ": {"ko": "쓸 곳에 맞춰 고르기", "en-GB": "Choose by what it is for", "zh-TW": "依用途選擇"},
+    "スマホや車で聴く": {"ko": "스마트폰이나 차에서 듣기", "en-GB": "For phones and cars", "zh-TW": "在手機或車上聽"},
+    "曲名とジャケット付き": {
+        "ko": "곡명과 앨범 아트 포함",
+        "en-GB": "With title and cover art",
+        "zh-TW": "附曲名與封面",
+    },
+    "音を変えずに残す": {
+        "ko": "소리를 바꾸지 않고 남기기",
+        "en-GB": "Keep the original sound",
+        "zh-TW": "保留原本的聲音",
+    },
+    "元の AAC のまま取り出す": {
+        "ko": "원래 AAC 그대로 꺼내기",
+        "en-GB": "Takes out the AAC as it is",
+        "zh-TW": "直接取出原本的 AAC",
+    },
+    "声": {"ko": "음성", "en-GB": "Voice", "zh-TW": "語音"},
+    "講義や会話を小さく": {
+        "ko": "강의나 대화를 작게",
+        "en-GB": "Lectures and talks, small",
+        "zh-TW": "課程、談話用小檔案",
+    },
+    "64 kbps モノラル、1 時間で約 27 MB": {
+        "ko": "64 kbps 모노, 1시간에 약 27 MB",
+        "en-GB": "64 kbps mono, about 27 MB an hour",
+        "zh-TW": "64 kbps 單聲道，1 小時約 27 MB",
+    },
+    "着信": {"ko": "벨소리", "en-GB": "Ring", "zh-TW": "鈴聲"},
+    "着信音や合図に": {"ko": "벨소리나 알림음으로", "en-GB": "Ringtones and alerts", "zh-TW": "當作鈴聲或提示音"},
+    "30 秒、音量をそろえてフェード": {
+        "ko": "30초, 음량을 맞추고 페이드",
+        "en-GB": "30 seconds, levelled and faded",
+        "zh-TW": "30 秒，統一音量並淡入淡出",
+    },
+    "編集ソフトに渡す": {"ko": "편집 프로그램에 넘기기", "en-GB": "For editing software", "zh-TW": "交給剪輯軟體"},
+    "圧縮なし、16 bit": {"ko": "무압축, 16 bit", "en-GB": "Uncompressed, 16-bit", "zh-TW": "無壓縮，16 bit"},
+    "きれいなまま見る": {"ko": "화질 그대로 보기", "en-GB": "Watch at full quality", "zh-TW": "以原畫質觀看"},
+    "映像も音声も作り直さない": {
+        "ko": "영상도 음성도 다시 만들지 않음",
+        "en-GB": "No re-encoding at all",
+        "zh-TW": "影像與聲音都不重新編碼",
+    },
+    "古いテレビや iPhone で見る": {
+        "ko": "오래된 TV나 iPhone에서 보기",
+        "en-GB": "For older TVs and iPhones",
+        "zh-TW": "在舊電視或 iPhone 上看",
+    },
+    "H.264 と AAC、1080p まで": {
+        "ko": "H.264와 AAC, 1080p까지",
+        "en-GB": "H.264 and AAC, up to 1080p",
+        "zh-TW": "H.264 與 AAC，最高 1080p",
+    },
+    "音量をそろえる（-14 LUFS）": {
+        "ko": "음량 맞추기 (-14 LUFS)",
+        "en-GB": "Even out the volume (-14 LUFS)",
+        "zh-TW": "統一音量（-14 LUFS）",
+    },
+    "いま {n} LUFS": {"ko": "지금 {n} LUFS", "en-GB": "now {n} LUFS", "zh-TW": "目前 {n} LUFS"},
+    "始めと終わりをフェード": {"ko": "시작과 끝을 페이드", "en-GB": "Fade in and out", "zh-TW": "開頭與結尾淡入淡出"},
+    "もとの音声は約 {kbps} kbps。320 kbps にすると、変換で失うものがいちばん少なくなります。": {
+        "ko": "원래 음성은 약 {kbps} kbps입니다. 320 kbps로 하면 변환에서 잃는 것이 가장 적습니다.",
+        "en-GB": "The original audio is about {kbps} kbps. At 320 kbps, conversion loses the least.",
+        "zh-TW": "原始音訊約 {kbps} kbps。選 320 kbps，轉換時的損失最少。",
+    },
+    # --- 変換と、できたもの ---
+    "{n} 本を変換する": {"ko": "{n}개 변환하기", "en-GB": "Convert {n} files", "zh-TW": "轉換 {n} 個檔案"},
+    "{n} 秒で変換": {"ko": "{n}초 만에 변환", "en-GB": "converted in {n} s", "zh-TW": "{n} 秒完成轉換"},
+    "やめる": {"ko": "그만두기", "en-GB": "Stop", "zh-TW": "停止"},
+    "やめました": {"ko": "그만두었습니다", "en-GB": "Stopped", "zh-TW": "已停止"},
+    "変換の進み具合": {"ko": "변환 진행 상황", "en-GB": "Progress", "zh-TW": "轉換進度"},
+    "できたファイル": {"ko": "완성된 파일", "en-GB": "Finished files", "zh-TW": "完成的檔案"},
+    "ページを閉じると消えます。": {
+        "ko": "페이지를 닫으면 사라집니다.",
+        "en-GB": "They are gone once you close the page.",
+        "zh-TW": "關閉頁面後就會消失。",
+    },
+    "まとめて保存（ZIP）": {"ko": "한꺼번에 저장 (ZIP)", "en-GB": "Save all (ZIP)", "zh-TW": "全部儲存（ZIP）"},
+    "保存": {"ko": "저장", "en-GB": "Save", "zh-TW": "儲存"},
+    "共有": {"ko": "공유", "en-GB": "Share", "zh-TW": "分享"},
+    "音声なし": {"ko": "음성 없음", "en-GB": "no audio", "zh-TW": "沒有聲音"},
+    "映像なし": {"ko": "영상 없음", "en-GB": "no video", "zh-TW": "沒有影像"},
+    "このブラウザは非対応": {"ko": "이 브라우저 미지원", "en-GB": "not in this browser", "zh-TW": "此瀏覽器不支援"},
+    "MP4 に入らない映像": {"ko": "MP4에 넣을 수 없음", "en-GB": "can't go in an MP4", "zh-TW": "無法放入 MP4"},
+    "音声を読めません": {"ko": "음성을 읽을 수 없음", "en-GB": "audio not readable", "zh-TW": "無法讀取聲音"},
+    "このファイルは、このブラウザでは再生できません。変換はできます。": {
+        "ko": "이 파일은 이 브라우저에서 재생할 수 없습니다. 변환은 할 수 있습니다.",
+        "en-GB": "This browser cannot play the file, but it can still be converted.",
+        "zh-TW": "此瀏覽器無法播放這個檔案，但仍可轉換。",
+    },
+    "動画か音声のファイルとして読めませんでした。": {
+        "ko": "동영상이나 음성 파일로 읽지 못했습니다.",
+        "en-GB": "This could not be read as a video or audio file.",
+        "zh-TW": "無法當作影片或音訊檔案讀取。",
+    },
+    "大きすぎて、このブラウザでは作れません。範囲を短くしてください。": {
+        "ko": "너무 커서 이 브라우저에서는 만들 수 없습니다. 범위를 줄여 주세요.",
+        "en-GB": "This is too large for the browser. Please choose a shorter part.",
+        "zh-TW": "檔案太大，瀏覽器無法製作。請縮短範圍。",
+    },
+    # --- PC アプリへの案内 ---
+    "YouTube の変換は PC アプリ「Hangar」で": {
+        "ko": "YouTube 변환은 PC 앱 ‘Hangar’에서",
+        "en-GB": "YouTube is converted in the PC app, Hangar",
+        "zh-TW": "YouTube 請用 PC 應用程式「Hangar」轉換",
+    },
+    "Hangar を入れて開く": {
+        "ko": "Hangar를 설치하고 열기",
+        "en-GB": "Install and open Hangar",
+        "zh-TW": "安裝並開啟 Hangar",
+    },
+    "Windows 10 / 11、無料。変換の道具（ffmpeg と deno）は、最初の変換のときに自動で取ってきます。": {
+        "ko": "Windows 10 / 11, 무료. 변환 도구(ffmpeg와 deno)는 첫 변환 때 자동으로 받아 옵니다.",
+        "en-GB": "Windows 10 / 11, free. The conversion tools (ffmpeg and deno) are fetched automatically the first time.",
+        "zh-TW": "Windows 10 / 11，免費。轉換工具（ffmpeg 與 deno）會在第一次轉換時自動取得。",
+    },
+    "このリンクをコピーする": {"ko": "이 링크 복사하기", "en-GB": "Copy this link", "zh-TW": "複製這個連結"},
+    "左の欄に貼ると、動画のリンクだけにして写せます。": {
+        "ko": "입력란에 붙여 넣으면 동영상 링크만 남겨 복사할 수 있습니다.",
+        "en-GB": "Paste it in the box and only the video's own link is copied.",
+        "zh-TW": "貼到輸入欄後，只會複製影片本身的連結。",
+    },
+    "リンクをコピー": {"ko": "링크 복사", "en-GB": "Copy link", "zh-TW": "複製連結"},
+    "コピーしました": {"ko": "복사했습니다", "en-GB": "Copied", "zh-TW": "已複製"},
+    "アプリの Y2 Converter に貼る": {
+        "ko": "앱의 Y2 Converter에 붙여 넣기",
+        "en-GB": "Paste it into Y2 Converter in the app",
+        "zh-TW": "貼到應用程式的 Y2 Converter",
+    },
+    "貼るとすぐ読み込み、4K や 8K の動画も、再生リストをまとめても変換できます。": {
+        "ko": "붙여 넣으면 바로 불러오며, 4K나 8K 동영상도 재생목록 전체도 변환할 수 있습니다.",
+        "en-GB": "It loads at once, and takes 4K and 8K videos and whole playlists.",
+        "zh-TW": "貼上後立即讀取，4K、8K 影片與整份播放清單都能轉換。",
+    },
+    "PC アプリの道具": {"ko": "PC 앱의 도구", "en-GB": "PC app tools", "zh-TW": "PC 應用程式的工具"},
+    # --- 形式のちがい ---
+    "形式のちがい": {"ko": "형식의 차이", "en-GB": "How the formats differ", "zh-TW": "格式的差異"},
+    "中身": {"ko": "내용", "en-GB": "Inside", "zh-TW": "內容"},
+    "もとからの変化": {"ko": "원본에서 달라지는 점", "en-GB": "What changes", "zh-TW": "與原檔的差異"},
+    "1 分の大きさ": {"ko": "1분 용량", "en-GB": "One minute", "zh-TW": "1 分鐘的大小"},
+    "開けるところ": {"ko": "열 수 있는 곳", "en-GB": "Where it opens", "zh-TW": "可開啟的裝置"},
+    "LAME、320〜128 kbps": {
+        "ko": "LAME, 320~128 kbps",
+        "en-GB": "LAME, 320 to 128 kbps",
+        "zh-TW": "LAME，320～128 kbps",
+    },
+    "少し減る。320 kbps なら聴き分けにくい": {
+        "ko": "조금 줄어듦. 320 kbps면 구분하기 어려움",
+        "en-GB": "Slight loss, hard to hear at 320 kbps",
+        "zh-TW": "略有損失，320 kbps 幾乎聽不出來",
+    },
+    "ほぼすべて（古い車やプレーヤーも）": {
+        "ko": "거의 전부(오래된 차나 플레이어도)",
+        "en-GB": "Almost anything, old cars and players too",
+        "zh-TW": "幾乎所有裝置（含舊車與播放器）",
+    },
+    "AAC": {"ko": "AAC", "en-GB": "AAC", "zh-TW": "AAC"},
+    "もとが AAC なら変わらない": {
+        "ko": "원본이 AAC면 그대로",
+        "en-GB": "None if the source is AAC",
+        "zh-TW": "原檔是 AAC 就不變",
+    },
+    "約 {size} MB": {"ko": "약 {size} MB", "en-GB": "about {size} MB", "zh-TW": "約 {size} MB"},
+    "スマホ、PC、最近の車": {
+        "ko": "스마트폰, PC, 요즘 차",
+        "en-GB": "Phones, computers, recent cars",
+        "zh-TW": "手機、電腦、較新的車",
+    },
+    "変わらない（大きくなる）": {"ko": "그대로(용량은 커짐)", "en-GB": "None, but larger", "zh-TW": "不變（檔案變大）"},
+    "編集ソフト、PC": {"ko": "편집 프로그램, PC", "en-GB": "Editing software, computers", "zh-TW": "剪輯軟體、電腦"},
+    "もとの映像と音声": {
+        "ko": "원래 영상과 음성",
+        "en-GB": "The original video and audio",
+        "zh-TW": "原本的影像與聲音",
+    },
+    "変わらない（入れ物だけ）": {
+        "ko": "그대로(담는 그릇만 바뀜)",
+        "en-GB": "None, only the container",
+        "zh-TW": "不變（只換容器）",
+    },
+    "もとの動画と同じ": {"ko": "원래 동영상과 같음", "en-GB": "The same as the source", "zh-TW": "與原影片相同"},
+    "もとの映像による。VP9 や AV1 は新しい機器で": {
+        "ko": "원래 영상에 따라 다름. VP9나 AV1은 새 기기에서",
+        "en-GB": "Depends on the video; VP9 and AV1 need newer devices",
+        "zh-TW": "視原影像而定，VP9、AV1 需較新的裝置",
+    },
+    "少し減る": {"ko": "조금 줄어듦", "en-GB": "Slight loss", "zh-TW": "略有損失"},
+    "約 {size} MB（1080p）": {
+        "ko": "약 {size} MB (1080p)",
+        "en-GB": "about {size} MB (1080p)",
+        "zh-TW": "約 {size} MB（1080p）",
+    },
+    "iPhone の写真、QuickTime、古いテレビ": {
+        "ko": "iPhone 사진 앱, QuickTime, 오래된 TV",
+        "en-GB": "iPhone Photos, QuickTime, older TVs",
+        "zh-TW": "iPhone 照片、QuickTime、舊電視",
+    },
+    "YouTube の音声は AAC 約 128 kbps か Opus 約 160 kbps です。何に変換しても、もとより良くはなりません。": {
+        "ko": "YouTube 음성은 AAC 약 128 kbps나 Opus 약 160 kbps입니다. 무엇으로 변환해도 원본보다 좋아지지는 않습니다.",
+        "en-GB": "YouTube's audio is AAC at about 128 kbps or Opus at about 160 kbps. No format makes it better than that.",
+        "zh-TW": "YouTube 的聲音是約 128 kbps 的 AAC 或約 160 kbps 的 Opus。轉成任何格式都不會比原本更好。",
+    },
+    # --- 困ったとき ---
+    "困ったとき": {"ko": "문제가 생기면", "en-GB": "When something goes wrong", "zh-TW": "遇到問題時"},
+    "できたファイルが再生できない": {
+        "ko": "완성된 파일이 재생되지 않음",
+        "en-GB": "The finished file won't play",
+        "zh-TW": "做好的檔案無法播放",
+    },
+    "音声は MP3、動画は TV で作り直してください。いちばん多くの機器で開けます。": {
+        "ko": "음성은 MP3, 동영상은 TV로 다시 만드세요. 가장 많은 기기에서 열립니다.",
+        "en-GB": "Make it again as MP3 for sound or TV for video. Those open on the most devices.",
+        "zh-TW": "聲音請改用 MP3，影片請改用 TV 重新製作，這兩種最多裝置能開。",
+    },
+    "音が小さい": {"ko": "소리가 작음", "en-GB": "It is too quiet", "zh-TW": "聲音太小"},
+    "「音量をそろえる」を付けると、音楽配信と同じくらいの大きさ（-14 LUFS）にします。歪まないところまでしか上げません。": {
+        "ko": "‘음량 맞추기’를 켜면 음악 스트리밍과 비슷한 크기(-14 LUFS)로 만듭니다. 소리가 깨지지 않는 데까지만 올립니다.",
+        "en-GB": "“Even out the volume” brings it to about the level music services use (-14 LUFS), and stops before it would distort.",
+        "zh-TW": "勾選「統一音量」後，會調到與音樂串流相近的音量（-14 LUFS），並只提高到不失真的程度。",
+    },
+    "ファイルを読めないと言われる": {
+        "ko": "파일을 읽을 수 없다고 나옴",
+        "en-GB": "It says the file can't be read",
+        "zh-TW": "顯示無法讀取檔案",
+    },
+    "読めるのは MP4・MOV・MKV・WebM・TS・MP3・M4A・WAV・FLAC・OGG です。音声の種類によってはブラウザが読めないことがあり、Chrome か Edge がいちばん広く読めます。": {
+        "ko": "읽을 수 있는 것은 MP4·MOV·MKV·WebM·TS·MP3·M4A·WAV·FLAC·OGG입니다. 음성 종류에 따라 브라우저가 읽지 못할 때가 있으며, Chrome이나 Edge가 가장 폭넓게 읽습니다.",
+        "en-GB": "It reads MP4, MOV, MKV, WebM, TS, MP3, M4A, WAV, FLAC and OGG. Some kinds of audio are beyond a browser; Chrome and Edge read the most.",
+        "zh-TW": "可讀取 MP4、MOV、MKV、WebM、TS、MP3、M4A、WAV、FLAC、OGG。部分音訊類型瀏覽器可能無法讀取，Chrome 與 Edge 支援最廣。",
+    },
+    "MP4 の始まりが数秒ずれる": {
+        "ko": "MP4의 시작이 몇 초 어긋남",
+        "en-GB": "The MP4 starts a few seconds early",
+        "zh-TW": "MP4 的開頭差了幾秒",
+    },
+    "作り直さずに切るので、プレーヤーによっては、いちばん近い切れ目から始まります。ぴったり切りたいときは TV を選んでください。": {
+        "ko": "다시 만들지 않고 자르므로 플레이어에 따라 가장 가까운 끊김 지점부터 시작합니다. 정확히 자르고 싶으면 TV를 고르세요.",
+        "en-GB": "It is cut without re-encoding, so some players start at the nearest key frame. Choose TV for an exact cut.",
+        "zh-TW": "因為剪輯時不重新編碼，有些播放器會從最近的關鍵畫格開始。想精準剪輯請選 TV。",
     },
     # --- 失敗（ERRORS と同じ文） ---
     "YouTube の動画のリンクを入れてください。": {
@@ -338,16 +561,6 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "Could not reach YouTube. Please try again in a moment.",
         "zh-TW": "無法連上 YouTube，請稍後再試。",
     },
-    "YouTube の動画のリンクから、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換は Windows の PC アプリ「Hangar」で、あなたの PC と回線で行います。": {
-        "ko": "YouTube 동영상 링크로 MP3(최대 320 kbps), M4A(원본 음성 그대로) 또는 MP4(원본 화질 그대로, 최대 8K)를 만듭니다. 변환은 Windows PC 앱 ‘Hangar’에서 여러분의 PC와 회선으로 합니다.",
-        "en-GB": "Makes an MP3 (up to 320 kbps), an M4A (the original audio) or an MP4 (the original quality, up to 8K) from a YouTube link. Conversion happens in the Windows PC app “Hangar”, on your own PC and connection.",
-        "zh-TW": "用 YouTube 影片連結製作 MP3（最高 320 kbps）、M4A（保持原始音訊）或 MP4（保持原畫質，最高 8K）。轉換在 Windows PC 應用程式「Hangar」中，以你的電腦與網路進行。",
-    },
-    "YouTube の動画のリンクを貼ると、MP3（最大 320 kbps）、M4A（元の音声のまま）か MP4（元の画質のまま、最大 8K）を作ります。変換はこの PC で行い、上限はありません。": {
-        "ko": "YouTube 동영상 링크를 붙여 넣으면 MP3(최대 320 kbps), M4A(원본 음성 그대로) 또는 MP4(원본 화질 그대로, 최대 8K)를 만듭니다. 변환은 이 PC에서 하며 제한이 없습니다.",
-        "en-GB": "Paste a YouTube link to make an MP3 (up to 320 kbps), an M4A (the original audio) or an MP4 (the original quality, up to 8K). Conversion happens on this PC, with no limits.",
-        "zh-TW": "貼上 YouTube 影片連結，即可製作 MP3（最高 320 kbps）、M4A（保持原始音訊）或 MP4（保持原畫質，最高 8K）。轉換在這台電腦進行，沒有上限。",
-    },
     "変換は PC アプリで": {
         "ko": "변환은 PC 앱에서",
         "en-GB": "Conversion is in the PC app",
@@ -362,21 +575,6 @@ TEXTS: dict[str, dict[str, str]] = {
         "ko": "PC 앱 다운로드",
         "en-GB": "Download the PC app",
         "zh-TW": "下載 PC 應用程式",
-    },
-    "Windows 10 / 11、無料。VAL Tracker・CoreLab・NewsBridge も同じアプリに入っています。変換の道具（ffmpeg と deno）は、最初の変換のときに自動で取ってきます。": {
-        "ko": "Windows 10 / 11, 무료. VAL Tracker, CoreLab, NewsBridge도 같은 앱에 들어 있습니다. 변환 도구(ffmpeg와 deno)는 처음 변환할 때 자동으로 받아 옵니다.",
-        "en-GB": "Windows 10 / 11, free. VAL Tracker, CoreLab and NewsBridge are in the same app. The conversion tools (ffmpeg and deno) are fetched automatically at the first conversion.",
-        "zh-TW": "Windows 10 / 11，免費。VAL Tracker、CoreLab、NewsBridge 也在同一個應用程式中。轉換工具（ffmpeg 和 deno）會在第一次轉換時自動取得。",
-    },
-    "PC アプリ「Hangar」をダウンロードして開き、Y2 Converter を選ぶ": {
-        "ko": "PC 앱 ‘Hangar’를 다운로드해 열고 Y2 Converter를 고른다",
-        "en-GB": "Download and open the PC app “Hangar”, then choose Y2 Converter",
-        "zh-TW": "下載並開啟 PC 應用程式「Hangar」，選擇 Y2 Converter",
-    },
-    "「ダウンロード」を押して、保存する場所を選ぶ": {
-        "ko": "‘다운로드’를 누르고 저장할 위치를 고른다",
-        "en-GB": "Press Download and choose where to save it",
-        "zh-TW": "按「下載」並選擇儲存位置",
     },
     "変換は PC アプリ「Hangar」でできます。このサイトのサーバーは YouTube に断られるため変換しません。": {
         "ko": "변환은 PC 앱 ‘Hangar’에서 할 수 있습니다. 이 사이트의 서버는 YouTube에 거부되므로 변환하지 않습니다.",
@@ -420,38 +618,11 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     # --- 品質 ---
     "品質": {"ko": "품질", "en-GB": "Quality", "zh-TW": "品質"},
-    "MP4（互換性を優先）": {"ko": "MP4 (호환성 우선)", "en-GB": "MP4 (most compatible)", "zh-TW": "MP4（相容性優先）"},
-    "YouTube にある最高音質の音声（AAC 約 128 kbps か Opus 約 160 kbps）を、LAME で 320・256・192・128 kbps の MP3 にします。題名・投稿者・チャプターとサムネイルも埋め込みます。": {
-        "ko": "YouTube에 있는 최고 음질의 오디오(AAC 약 128 kbps 또는 Opus 약 160 kbps)를 LAME으로 320·256·192·128 kbps MP3로 만듭니다. 제목·업로더·챕터와 섬네일도 넣습니다.",
-        "en-GB": "Takes YouTube's best audio (AAC at about 128 kbps or Opus at about 160 kbps) and encodes it with LAME as a 320, 256, 192 or 128 kbps MP3, with the title, uploader, chapters and thumbnail embedded.",
-        "zh-TW": "取 YouTube 上音質最好的音訊（AAC 約 128 kbps 或 Opus 約 160 kbps），用 LAME 轉成 320、256、192、128 kbps 的 MP3，並嵌入標題、上傳者、章節與縮圖。",
-    },
-    "いちばん高い解像度の映像（4K・8K・60 fps・HDR も）と音声を、再エンコードせずに 1 つの MP4 にまとめます。画質は YouTube にあるもののままです。": {
-        "ko": "가장 높은 해상도의 영상(4K·8K·60 fps·HDR 포함)과 오디오를 재인코딩 없이 하나의 MP4로 합칩니다. 화질은 YouTube에 있는 그대로입니다.",
-        "en-GB": "Joins the highest-resolution video (4K, 8K, 60 fps and HDR included) and the audio into one MP4 without re-encoding, so the picture is exactly what YouTube has.",
-        "zh-TW": "把最高解析度的影像（含 4K、8K、60 fps、HDR）與音訊不重新編碼地合併成一個 MP4，畫質與 YouTube 上的相同。",
-    },
-    "H.264 と AAC を選びます。iPhone・QuickTime・古いテレビでもそのまま再生できますが、YouTube の H.264 は 1080p までです。": {
-        "ko": "H.264와 AAC를 고릅니다. iPhone·QuickTime·오래된 TV에서도 바로 재생되지만, YouTube의 H.264는 1080p까지입니다.",
-        "en-GB": "Picks H.264 and AAC, which play as they are on an iPhone, in QuickTime and on older TVs. YouTube only offers H.264 up to 1080p.",
-        "zh-TW": "選用 H.264 與 AAC，在 iPhone、QuickTime、舊電視上都能直接播放，但 YouTube 的 H.264 最高只有 1080p。",
-    },
     # --- 使い方 ---
-    "使い方": {"ko": "사용 방법", "en-GB": "How to use it", "zh-TW": "使用方法"},
-    "YouTube のアドレス欄か「共有」からリンクをコピーする": {
-        "ko": "YouTube 주소창이나 ‘공유’에서 링크를 복사합니다",
-        "en-GB": "Copy the link from YouTube's address bar or its Share button",
-        "zh-TW": "從 YouTube 的網址列或「分享」複製連結",
-    },
     "上の欄に貼る（貼るとすぐ読み込みます）": {
         "ko": "위 칸에 붙여 넣습니다 (붙여 넣으면 바로 불러옵니다)",
         "en-GB": "Paste it into the box above (it loads straight away)",
         "zh-TW": "貼到上面的欄位（貼上後立刻讀取）",
-    },
-    "「ダウンロード」を押す。ファイルは 30 分でサーバーから消えます": {
-        "ko": "‘다운로드’를 누릅니다. 파일은 30분 뒤 서버에서 지워집니다",
-        "en-GB": "Press Download. The file is deleted from the server after 30 minutes",
-        "zh-TW": "按「下載」。檔案 30 分鐘後會從伺服器刪除",
     },
     # --- 上限 ---
     "{minutes} 分": {"ko": "{minutes}분", "en-GB": "{minutes} min", "zh-TW": "{minutes} 分鐘"},

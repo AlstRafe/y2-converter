@@ -4,7 +4,7 @@ import js from "@eslint/js";
 import globals from "globals";
 
 export default [
-  { ignores: ["instance/", ".venv/", "build/"] },
+  { ignores: ["instance/", ".venv/", "build/", "y2conv/static/vendor/"] },
   js.configs.recommended,
   {
     rules: {
@@ -22,6 +22,10 @@ export default [
   {
     files: ["y2conv/static/**/*.js"],
     languageOptions: { sourceType: "script", globals: { ...globals.browser } },
+  },
+  {
+    files: ["tools/**/*.mjs"],
+    languageOptions: { globals: globals.node },
   },
   {
     // ブラウザーでの確認: Node と、ページの中で動く関数（evaluate）。

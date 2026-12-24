@@ -191,8 +191,12 @@ class Jobs:
                 raise core.ConvertError("live")
             if section and known.duration and section[0] >= known.duration:
                 raise core.ConvertError("bad_option")
+        if options.pop("fade", False):  # 終わりのフェードには、できる音の長さが要る
+            whole = known.duration if known is not None else None
+            end = min(section[1], whole or section[1]) if section else whole
+            options["fade"] = end - section[0] if section else end
         with self._lock:
-            job = Job(uuid.uuid4().hex, url, kind, title=known.title if known else "")
+            job = Job(uuid.uuid4().hex, url, kind, title=options.get("title") or (known.title if known else ""))
             self._jobs[job.id] = job
             self._order.append(job.id)
         self._pool.submit(self._run, job, options)
