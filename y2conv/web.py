@@ -21,6 +21,7 @@ import gzip
 import hashlib
 import json
 import logging
+import mimetypes
 import threading
 from functools import cache
 from pathlib import Path
@@ -62,6 +63,9 @@ HEADERS = (
     ("Cross-Origin-Opener-Policy", "same-origin"),
     ("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
 )
+# Windows はレジストリの値を使い、text/plain のことがある。nosniff なので、それではスクリプトが動かない
+mimetypes.add_type("text/javascript", ".js")
+
 #: gzip にするもの（これより小さいものはそのまま）。
 GZIP_TYPES = ("text/html", "text/css", "text/javascript", "application/javascript", "application/json", "image/svg+xml")
 GZIP_MIN = 1024
