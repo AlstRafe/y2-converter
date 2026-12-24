@@ -1,60 +1,77 @@
-/* Y2 Converter: the shared "product page" look of every site on the portal (home-page docs/CONVENTIONS.md
-   「デザインの共通トークン」, homepage/portal.css). Near-white and near-black sections told apart by background, one
-   link blue, this site's teal only on its name and icon, square corners (2px on controls), no shadows or gradients.
-   Motion follows the scroll (the end of this file) and stops for prefers-reduced-motion. */
+/* Y2 Converter: a cassette label. Yellow and black print, heavy rounded capitals for the format names, thick rules like
+   the lines one writes a title on (home-page docs/CONVENTIONS.md 「デザイン: サイトごとに別の顔」; the tool itself is
+   deck.css). In the dark the label is a black shell with yellow print. Motion: the reels turn while something plays or
+   is converted, the leader tape and the rules follow the scroll; both stop for prefers-reduced-motion. */
+@font-face {
+  font-family: "Dela Gothic One";
+  src: url("../fonts/dela-gothic-one-latin.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0020-007E;
+}
 :root {
-  --bg: #fbfbfa;
-  --alt: #f0f0ee;
+  --bg: #f1f2ee;
+  --alt: #e3e5de;
   --screen: #ffffff;
-  --ink: #1a1a1c;
-  --soft: #5f6166;
-  --line: #d6d6d3;
-  --edge: #7d7f84;
-  --link: #1f5fd1;
-  --on-link: #ffffff;
-  --plate: #121315;
-  --warn: #a3321f;
-  --a: #1f6e66;
-  --r: 2px;
-  --t: 240ms;
+  --ink: #141614;
+  --soft: #51554d;
+  --line: #c4c8bd;
+  --edge: #6d7168;
+  --link: #141614;
+  --on-link: #ffd400;
+  --warn: #a3261a;
+  --a: #141614;
+  --face: #ffd400;
+  --face-ink: #141614;
+  --face-soft: #3d3a20;
+  --face-line: #141614;
+  --shell: #141614;
+  --r: 0;
+  --t: 180ms;
   --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --settle: cubic-bezier(0.16, 1, 0.3, 1);
   --nav: 3.25rem;
   --gutter: 1rem;
-  --wide: 65rem;
-  --pad: clamp(4rem, 2rem + 7vw, 8.5rem);
+  --wide: 84rem;
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   --sans: "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", system-ui, sans-serif;
+  --heavy: "Dela Gothic One", var(--sans);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f0f10;
-    --alt: #161618;
-    --screen: #1c1c1f;
-    --ink: #ececed;
-    --soft: #a3a5ab;
-    --line: #2a2b2f;
-    --edge: #6b6d73;
-    --link: #7fa8f5;
-    --on-link: #0f0f10;
-    --plate: #0b0b0c;
-    --warn: #f0907a;
-    --a: #7cc2b6;
+    --bg: #141510;
+    --alt: #20211a;
+    --screen: #1c1d16;
+    --ink: #efe9d2;
+    --soft: #b3ad93;
+    --line: #3b3b2f;
+    --edge: #827e67;
+    --link: #ffd400;
+    --on-link: #141614;
+    --warn: #ff9a85;
+    --a: #ffd400;
+    --face: #26230f;
+    --face-ink: #ffd400;
+    --face-soft: #cfc48f;
+    --face-line: #8f7a12;
+    --shell: #0b0b08;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f0f10;
-  --alt: #161618;
-  --screen: #1c1c1f;
-  --ink: #ececed;
-  --soft: #a3a5ab;
-  --line: #2a2b2f;
-  --edge: #6b6d73;
-  --link: #7fa8f5;
-  --on-link: #0f0f10;
-  --plate: #0b0b0c;
-  --warn: #f0907a;
-  --a: #7cc2b6;
+  --bg: #141510;
+  --alt: #20211a;
+  --screen: #1c1d16;
+  --ink: #efe9d2;
+  --soft: #b3ad93;
+  --line: #3b3b2f;
+  --edge: #827e67;
+  --link: #ffd400;
+  --on-link: #141614;
+  --warn: #ff9a85;
+  --a: #ffd400;
+  --face: #26230f;
+  --face-ink: #ffd400;
+  --face-soft: #cfc48f;
+  --face-line: #8f7a12;
+  --shell: #0b0b08;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
@@ -133,7 +150,6 @@ a {
   min-height: var(--nav);
   padding: 0 var(--gutter);
   background: var(--bg);
-  border-bottom: 1px solid var(--line);
 }
 .home-link,
 .brand {
@@ -304,44 +320,22 @@ a {
   :root {
     --gutter: 1.5rem;
   }
-  .ln {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    .ln {
-      background: color-mix(in srgb, var(--bg) 86%, transparent);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
-      backdrop-filter: saturate(180%) blur(20px);
-    }
-  }
 }
 @media (min-width: 64rem) {
   :root {
-    --gutter: 3rem;
+    --gutter: 2.5rem;
   }
 }
 
-/* Sections: told apart by their background, left-aligned, the same padding everywhere */
+/* Below the tool: headings with a thick rule, like the lines on the label */
 .band {
-  padding: var(--pad) var(--gutter);
-  background: var(--bg);
+  padding: 1.75rem var(--gutter);
 }
-.band.alt {
-  background: var(--alt);
+.band:last-child {
+  padding-bottom: 3.5rem;
 }
-.band.plate {
-  --ink: #ededee;
-  --soft: #a3a5ab;
-  --line: #2b2d31;
-  --edge: #6b6d73;
-  --link: #8fb3ff;
-  --on-link: #0f0f10;
-  --screen: #18191c;
-  background: var(--plate);
-  color: var(--ink);
-  color-scheme: dark;
+:is(.notes, .missing) {
+  padding-top: 1rem;
 }
 .wrap {
   max-width: var(--wide);
@@ -349,29 +343,35 @@ a {
 }
 h1 {
   margin: 0;
-  font-size: clamp(2.75rem, 1.2rem + 5.5vw, 5.5rem);
+  font-size: clamp(1.7rem, 1.2rem + 2.2vw, 2.75rem);
   font-weight: 800;
-  line-height: 1.04;
-  letter-spacing: -0.035em;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 h2 {
-  margin: 0 0 1.5rem;
-  font-size: clamp(2.25rem, 1.1rem + 4vw, 4.25rem);
+  margin: 0 0 1rem;
+  font-size: 1.3rem;
   font-weight: 800;
-  line-height: 1.06;
-  letter-spacing: -0.03em;
+  line-height: 1.35;
 }
 .name {
   margin: 0 0 0.5rem;
-  color: var(--a);
-  font-size: 1.2rem;
-  font-weight: 700;
+  font: 400 1.05rem var(--heavy);
 }
 .lead {
-  max-width: 40rem;
-  margin: 1.25rem 0 0;
+  max-width: 44rem;
+  margin: 1rem 0 0;
   color: var(--soft);
-  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem);
+  font-size: 1.05rem;
+}
+.cols {
+  display: grid;
+  gap: 2.5rem 3.5rem;
+}
+@media (min-width: 60rem) {
+  .cols {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
 }
 .button {
   display: inline-flex;
@@ -379,7 +379,7 @@ h2 {
   justify-content: center;
   min-height: 2.75rem;
   padding: 0 1.25rem;
-  border: 0;
+  border: 2px solid var(--link);
   border-radius: var(--r);
   background: var(--link);
   color: var(--on-link);
@@ -392,11 +392,12 @@ h2 {
     color var(--t) var(--ease);
 }
 .button:hover {
-  background: var(--ink);
-  color: var(--bg);
+  background: transparent;
+  color: var(--link);
 }
 .button:disabled {
-  background: var(--line);
+  border-color: var(--line);
+  background: transparent;
   color: var(--soft);
   cursor: not-allowed;
 }
@@ -409,341 +410,36 @@ h2 {
   background: none;
   color: var(--link);
   font: inherit;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
   cursor: pointer;
 }
 .more:hover {
-  text-decoration: underline;
+  text-decoration-thickness: 3px;
 }
-
-/* The opening: the name, what it does, the note on YouTube's terms, and the tool itself in a framed screen */
-.hero {
-  padding-top: clamp(3rem, 1.5rem + 5vw, 6rem);
-}
-.hero-grid {
-  display: grid;
-  gap: 2.5rem 4rem;
-}
-.tos {
-  max-width: 40rem;
-  margin: 1.25rem 0 0;
-  padding-left: 0.85rem;
-  border-left: 2px solid var(--a);
-  color: var(--ink);
-  font-size: 0.95rem;
-}
-@media (min-width: 64rem) {
-  .hero-grid {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    align-items: start;
-  }
-}
-.screen {
-  min-width: 0;
-  padding: 1.25rem;
-  background: var(--screen);
-  border: 1px solid var(--line);
-}
-@media (min-width: 30rem) {
-  .screen {
-    padding: 1.5rem;
-  }
-}
-.load label {
-  display: block;
-  margin-bottom: 0.4rem;
-  font-weight: 700;
-}
-.field {
-  display: flex;
-}
-.field input {
-  flex: 1;
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 1px solid var(--edge);
-  border-right: 0;
-  border-radius: var(--r) 0 0 var(--r);
-  background: var(--screen);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1rem;
-}
-.field input::placeholder {
+.hint {
+  margin: 0.5rem 0 0;
   color: var(--soft);
-  opacity: 1;
+  font-size: 0.9rem;
 }
-.field input:focus-visible {
-  outline-offset: 0;
-}
-.field button {
-  flex: none;
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
-  border: 1px solid var(--link);
-  border-radius: 0 var(--r) var(--r) 0;
-  background: var(--link);
-  color: var(--on-link);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color var(--t) var(--ease);
-}
-.field button:hover {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
-}
-.field .paste {
-  border-color: var(--edge);
-  border-right: 0;
-  border-radius: 0;
-  background: var(--screen);
-  color: var(--ink);
-  font-weight: 400;
-}
-.field .paste:hover {
-  background: var(--alt);
-  border-color: var(--edge);
-  color: var(--ink);
-}
-.load[aria-busy="true"] button {
-  cursor: progress;
-}
-.state {
-  margin: 1rem 0 0;
-  color: var(--soft);
-}
-.state.busy::before {
-  content: "";
-  display: inline-block;
-  width: 0.8rem;
-  height: 0.8rem;
-  margin-right: 0.5rem;
-  vertical-align: -0.05rem;
-  border: 2px solid var(--line);
-  border-top-color: var(--link);
-  border-radius: 50%;
-  animation: spin 0.9s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.state.error,
 .hint.error {
   color: var(--warn);
 }
-.video {
-  display: grid;
-  grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
-  gap: 1rem;
-  margin-top: 1.25rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--line);
-}
-.video:has(.thumb[hidden]) {
-  grid-template-columns: minmax(0, 1fr);
-}
-.thumb {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  background: var(--alt);
-}
-.title {
-  margin: 0;
-  font-weight: 700;
-  line-height: 1.45;
-}
-.meta {
-  margin: 0.25rem 0 0;
-  color: var(--soft);
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-}
-.choose fieldset,
-.batch fieldset {
-  margin: 1.25rem 0 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-.choose legend,
-.batch legend {
-  margin-bottom: 0.5rem;
-  padding: 0;
-  font-weight: 700;
-}
-/* Choices: joined squares, the chosen one filled with the link blue */
-.kinds,
-.chips {
+.go {
   display: flex;
   flex-wrap: wrap;
-}
-.kinds label,
-.chips label {
-  position: relative;
-  margin: 0 -1px -1px 0;
-}
-.kinds input,
-.chips input {
-  position: absolute;
-  opacity: 0;
-  inset: 0;
-  margin: 0;
-  cursor: pointer;
-}
-.kinds span,
-.chips span {
-  display: flex;
   align-items: center;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 1px solid var(--edge);
-  color: var(--ink);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  transition:
-    background-color var(--t) var(--ease),
-    color var(--t) var(--ease);
+  gap: 0.5rem 1rem;
+  margin: 1.25rem 0 0;
 }
-.kinds label:hover span,
-.chips label:hover span {
-  background: var(--alt);
-}
-.kinds input:checked + span,
-.chips input:checked + span {
-  position: relative;
-  border-color: var(--link);
-  background: var(--link);
-  color: var(--on-link);
-}
-.kinds input:focus-visible + span,
-.chips input:focus-visible + span {
-  outline: 2px solid var(--link);
-  outline-offset: 2px;
-}
-.kinds span {
-  font-weight: 700;
-}
-/* Three formats side by side at every width: the names may take two lines on a phone */
-.kinds {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-width: 34rem;
-}
-.kinds span {
-  flex-direction: column;
-  justify-content: center;
-  height: 100%;
-  padding: 0.4rem 0.5rem;
-  text-align: center;
-  white-space: normal;
-}
-.kinds span small {
-  font-size: 0.8rem;
-  font-weight: 400;
-  opacity: 0.8;
-}
-/* A choice with its size below it */
-.chips span {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  padding-block: 0.35rem;
-}
-.chips span b {
-  font-weight: 400;
-}
-.chips span small {
-  font-size: 0.8rem;
-  opacity: 0.75;
-}
-.chips span small:empty {
-  display: none;
-}
-.chips label.over span {
-  color: var(--soft);
-  text-decoration: line-through;
-  cursor: not-allowed;
-}
-.chips label.over input {
-  cursor: not-allowed;
-}
-/* Cut out a part: folded until asked for */
-.cut {
-  margin-top: 1.25rem;
-}
-.cut summary {
-  font-weight: 700;
-  cursor: pointer;
-}
-.cut-fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  margin-top: 0.75rem;
-}
-.cut-fields label {
-  display: grid;
-  gap: 0.3rem;
-}
-.cut-fields input {
-  width: 8rem;
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 1px solid var(--edge);
-  border-radius: var(--r);
-  background: var(--screen);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1rem;
-  font-variant-numeric: tabular-nums;
-}
-.cut-fields input::placeholder {
-  color: var(--soft);
-  opacity: 1;
-}
-/* Files made on this device, until the server deletes them */
-.made {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-}
-.made-title {
-  margin: 0 0 0.5rem;
-  font-weight: 700;
-}
-.made ul {
-  display: grid;
-  gap: 0.5rem;
+.go .hint {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.made li {
-  overflow-wrap: anywhere;
-}
-.made .hint {
-  margin: 0;
-  white-space: nowrap;
-}
-/* The public site's place of the converter: where to get the PC app (mode "guide") */
-.tool.app-only h2 {
-  margin: 0 0 0.75rem;
-  font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
-  line-height: 1.3;
 }
 .check {
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
-  margin-top: 1rem;
   cursor: pointer;
 }
 .check input {
@@ -752,168 +448,6 @@ h2 {
   height: 1.15rem;
   margin: 0.3rem 0 0;
   accent-color: var(--link);
-}
-.hint {
-  margin: 0.5rem 0 0;
-  color: var(--soft);
-  font-size: 0.9rem;
-}
-.go {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  margin: 1.5rem 0 0;
-}
-.go .hint {
-  margin: 0;
-}
-.job {
-  margin-top: 1.25rem;
-}
-progress {
-  display: block;
-  width: 100%;
-  height: 0.4rem;
-  border: 0;
-  border-radius: 0;
-  background: var(--alt);
-  color: var(--link);
-  appearance: none;
-}
-progress::-webkit-progress-bar {
-  background: var(--alt);
-}
-progress::-webkit-progress-value {
-  background: var(--link);
-  transition: width var(--t) var(--ease);
-}
-progress::-moz-progress-bar {
-  background: var(--link);
-}
-.job-state {
-  margin: 0.6rem 0 0;
-  font-variant-numeric: tabular-nums;
-}
-.ready {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  margin: 1rem 0 0;
-}
-.again {
-  margin: 1rem 0 0;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--line);
-}
-
-/* Quality: three rows, the format on the left */
-.quality {
-  margin: 0;
-}
-.quality > div {
-  display: grid;
-  gap: 0.25rem 2rem;
-  padding: 1.5rem 0;
-  border-top: 1px solid var(--line);
-}
-.quality dt {
-  font-size: 1.25rem;
-  font-weight: 800;
-}
-.quality dd {
-  max-width: 40rem;
-  margin: 0;
-  color: var(--soft);
-  font-size: 1.05rem;
-}
-@media (min-width: 48rem) {
-  .quality > div {
-    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
-  }
-}
-
-/* How to use it: the order matters, so the steps are numbered */
-.steps {
-  display: grid;
-  gap: 0;
-  max-width: 48rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-.steps li {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  padding: 1rem 0;
-  border-top: 1px solid var(--line);
-  font-size: 1.1rem;
-  counter-increment: step;
-}
-.steps li::before {
-  content: counter(step);
-  color: var(--soft);
-  font-family: var(--mono);
-}
-
-#how h3 {
-  margin: 2.5rem 0 0.5rem;
-  font-size: 1.1rem;
-}
-.shortcuts {
-  max-width: 48rem;
-  margin: 0;
-  padding-left: 1.25rem;
-}
-.shortcuts li + li {
-  margin-top: 0.5rem;
-}
-.shortcuts code {
-  display: inline-block;
-  font-family: var(--mono);
-  font-size: 0.9em;
-  overflow-wrap: anywhere;
-}
-
-/* Limits: real numbers in big type, a hairline before each */
-.facts {
-  display: grid;
-  gap: 1.5rem;
-  margin: 2.5rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-.facts li {
-  display: grid;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-  container-type: inline-size;
-}
-.facts b {
-  font-size: min(clamp(2rem, 1.4rem + 2vw, 3rem), 22cqi);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-.facts span {
-  margin-top: 0.5rem;
-  color: var(--soft);
-}
-@media (min-width: 40rem) {
-  .facts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .facts li {
-    padding: 0 0 0 1rem;
-    border-top: 0;
-    border-left: 1px solid var(--line);
-  }
-}
-#limits .facts + .lead {
-  margin-top: 2.5rem;
 }
 
 /* Recent changes and the release notes */
@@ -924,7 +458,7 @@ progress::-moz-progress-bar {
   list-style: none;
 }
 .change-list li {
-  padding: 0.85rem 0;
+  padding: 0.75rem 0;
   border-top: 1px solid var(--line);
 }
 .change-list time {
@@ -948,17 +482,13 @@ progress::-moz-progress-bar {
   font-size: 1.25rem;
   letter-spacing: 0;
 }
-.notes h1 + h2 {
-  margin-top: 3rem;
-}
 .missing .go {
   margin-top: 2rem;
 }
 
 .foot {
   padding: 2.5rem var(--gutter) 3rem;
-  background: var(--bg);
-  border-top: 1px solid var(--line);
+  border-top: 5px solid var(--shell);
   color: var(--soft);
   font-size: 0.875rem;
 }
@@ -981,199 +511,8 @@ progress::-moz-progress-bar {
   text-decoration: underline;
 }
 
-/* Motion: tied to the scroll, CSS only, played backwards on the way up. The opening appears once, phrase by phrase;
-   headings rise like a curtain, the text after them fades in a little later, the facts come up from below. */
-@media (prefers-reduced-motion: no-preference) {
-  .hero h1,
-  .hero .lead,
-  .hero .tos,
-  .hero .tool {
-    animation: rise 900ms var(--settle) both;
-  }
-  .hero .lead {
-    animation-delay: 80ms;
-  }
-  .hero .tos {
-    animation-delay: 160ms;
-  }
-  .hero .tool {
-    animation-delay: 220ms;
-  }
-  @supports (animation-timeline: view()) {
-    .band:not(.hero) h2 {
-      animation: curtain linear both;
-      animation-timeline: view();
-      animation-range: entry 10% entry 60%;
-    }
-    .band:not(.hero) h2 ~ * {
-      animation: fade linear both;
-      animation-timeline: view();
-      animation-range: entry 20% entry 80%;
-    }
-    .quality > div,
-    .steps li,
-    .change-list li {
-      animation: slide linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 70%;
-    }
-    .facts li {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 40%;
-    }
-  }
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(1.5rem);
-  }
-}
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes curtain {
-  from {
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(0.6em);
-  }
-  to {
-    clip-path: inset(0 0 -0.2em 0);
-  }
-}
-@keyframes slide {
-  from {
-    opacity: 0;
-    transform: translateX(-1.5rem);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  .state.busy::before {
-    animation: none;
-  }
-}
-/* PC app: the files saved in the PC's folder (open, show in Explorer) */
-.made li:has(.made-open) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 0.75rem;
-}
-.made .made-open {
-  display: inline;
-  grid-column: 1 / -1;
-  min-width: 0;
-  min-height: 0;
-  overflow-wrap: anywhere;
-  text-align: start;
-}
-.made li:has(.made-open) .more:not(.made-open) {
-  min-height: 2rem;
-}
-.made li.gone {
-  color: var(--soft);
-}
-.made .made-folder {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 0.75rem;
-  margin: 0.75rem 0 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.made-folder > span {
-  min-width: 0;
-}
-/* PC app: several links or a playlist at once */
-.batch {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-}
-.batch summary {
-  font-weight: 700;
-  cursor: pointer;
-}
-.batch form > label {
-  display: block;
-  margin: 0.75rem 0 0.4rem;
-}
-.batch textarea,
-#watch-url,
-.made-search input {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--edge);
-  border-radius: var(--r);
-  background: var(--screen);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.95rem;
-  resize: vertical;
-}
-.batch textarea::placeholder {
-  color: var(--soft);
-  opacity: 1;
-}
-.batch-list {
-  display: grid;
-  gap: 0.35rem;
-  margin: 0.75rem 0 0;
-  padding-inline-start: 1.5rem;
-  overflow-wrap: anywhere;
-}
-.batch-list .done {
-  color: var(--soft);
-}
-.batch-list .error {
-  color: var(--warn);
-}
-/* PC app: search what was made, watched playlists, folders and choices */
-.made-search {
-  margin: 0 0 0.5rem;
-}
-.watch-when {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-}
-.watch-list,
-.checks {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0.75rem 0 0;
-  padding: 0;
-  list-style: none;
-  overflow-wrap: anywhere;
-}
-.watch-list .hint {
-  color: var(--soft);
-}
-.folders {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.35rem 1rem;
-  margin: 0.75rem 0 0;
-}
-.folders dt {
-  font-weight: 700;
-}
-.folders dd {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 40rem) {
-  .folders {
-    grid-template-columns: 1fr;
   }
 }

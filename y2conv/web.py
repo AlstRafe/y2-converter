@@ -36,16 +36,18 @@ from y2conv.watch import HOURS, Watcher
 log = logging.getLogger("y2conv")
 
 REPOSITORY = "https://github.com/AlstRafe/y2-converter"
-#: サムネイルは YouTube の画像サーバーから（core.thumbnail_for）。
+#: サムネイルは YouTube の画像サーバーから（core.thumbnail_for）。手元のファイルの変換（static/js/local.js）は
+#: WebAssembly（MP3 のエンコーダー）を Web Worker で動かし、選んだファイルとできたファイルを blob: で鳴らす。
 CSP = "; ".join(
     [
         "default-src 'self'",
-        f"script-src 'self' {theme.THEME_HASH}",
+        f"script-src 'self' 'wasm-unsafe-eval' {theme.THEME_HASH}",
+        "worker-src 'self'",
         "style-src 'self'",
-        "img-src 'self' data: https://i.ytimg.com",
+        "img-src 'self' data: blob: https://i.ytimg.com",
         "connect-src 'self'",
         "font-src 'self'",
-        "media-src 'none'",
+        "media-src 'self' blob:",
         "object-src 'none'",
         "base-uri 'none'",
         "frame-ancestors 'none'",
@@ -64,6 +66,7 @@ HEADERS = (
 GZIP_TYPES = ("text/html", "text/css", "text/javascript", "application/javascript", "application/json", "image/svg+xml")
 GZIP_MIN = 1024
 URL_CHARACTERS = 2000
+TAG_CHARACTERS = 200
 #: リリースノートの「最近の変更」に出す行数。
 RECENT = 3
 
@@ -185,6 +188,28 @@ def create_app(
                 key: i18n.text(lang, ja)
                 for key, ja in {
                     "loading": "動画の情報を読み込んでいます（数秒〜30 秒）",
+                    "reading": "ファイルを読んでいます",
+                    "listen": "聴く",
+                    "pause": "止める",
+                    "convert": "変換する",
+                    "convert_n": "{n} 本を変換する",
+                    "level_now": "いま {n} LUFS",
+                    "took": "{n} 秒で変換",
+                    "save": "保存",
+                    "share": "共有",
+                    "stopped": "やめました",
+                    "sample_name": "見本の音",
+                    "no_sound": "音声なし",
+                    "no_picture": "映像なし",
+                    "no_encoder": "このブラウザは非対応",
+                    "no_fit": "MP4 に入らない映像",
+                    "no_decoder": "音声を読めません",
+                    "no_preview": "このファイルは、このブラウザでは再生できません。変換はできます。",
+                    "unreadable": "動画か音声のファイルとして読めませんでした。",
+                    "too_big": "大きすぎて、このブラウザでは作れません。範囲を短くしてください。",
+                    "copy": "リンクをコピー",
+                    "copied": "コピーしました",
+                    "hand_empty": "左の欄に貼ると、動画のリンクだけにして写せます。",
                     "queued": "順番待ち",
                     "queued_n": "順番待ち（前に {n} 件）",
                     "preparing": "初回の準備中（変換の道具を取ってきています）",
@@ -195,15 +220,12 @@ def create_app(
                     "download": "ダウンロード",
                     "expires": "{minutes} 分後に消えます。保存してください",
                     "best": "最高",
-                    "source_kbps": "元の音声は約 {kbps} kbps です。320 kbps にしても元より良くはなりませんが、変換で失うものがいちばん少なくなります。",
+                    "source_kbps": "もとの音声は約 {kbps} kbps。320 kbps にすると、変換で失うものがいちばん少なくなります。",
                     "busy": "今 {n} 件が変換中か順番待ちです",
-                    "about": "約 {size}",
                     "bad_range": "終わりは始まりより後にしてください",
                     "range_note": "{length} を切り出します",
-                    "recent_title": "この端末で最近作ったもの",
                     "paste_failed": "貼り付けを読めませんでした。欄に長押しで貼ってください。",
                     "saved": "保存しました",
-                    "made_title": "保存したファイル",
                     "open": "開く",
                     "show": "フォルダーで表示",
                     "missing": "移動か削除されています",
@@ -229,6 +251,7 @@ def create_app(
             else APP_RELEASE,
             words=json.dumps(words, ensure_ascii=False).replace("</", "<\\/"),
             start_url=start_url(),
+            first_side=first_side(mode),
             shortcut_host=request.host + request.script_root,
             recent=[(line, changes.text(line, lang), changes.KIND_NAMES[line["kind"]][lang]) for line in lines],
         )
@@ -258,13 +281,13 @@ def create_app(
         body = {
             "name": NAME,
             "short_name": "Y2",
-            "description": i18n.text(lang, "YouTube を MP3・MP4 に"),
+            "description": i18n.text(lang, "動画と音声を MP3・WAV・MP4 に"),
             "lang": lang,
             "start_url": top_url,
             "scope": top_url,
             "display": "standalone",
-            "background_color": "#fbfbfa",
-            "theme_color": "#fbfbfa",
+            "background_color": "#f1f2ee",
+            "theme_color": "#ffd400",
             "icons": [
                 {"src": asset("icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
                 {"src": asset("icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
@@ -336,8 +359,17 @@ def create_app(
         options: dict = {"section": section} if section else {}
         if kind == "mp3":
             options["bitrate"] = bitrate
+            options.update({key: True for key in ("mono", "level", "fade") if body.get(key) is True})
         elif kind == "mp4":
             options.update(max_height=height, compat=body.get("compat") is True)
+        for key in ("title", "artist"):  # 直した曲名とアーティスト（タグに書く）
+            said = body.get(key)
+            if said is None:
+                continue
+            if not isinstance(said, str) or len(said) > TAG_CHARACTERS:
+                return failure("bad_option", 400)
+            if said.strip():
+                options[key] = " ".join(said.split())
         try:
             job = queue.start(url, kind, **options)
         except core.ConvertError as e:
@@ -571,6 +603,15 @@ def start_url() -> str:
         if found:
             return found
     return (request.args.get("url") or "")[:URL_CHARACTERS]
+
+
+def first_side(mode: str) -> str:
+    """最初に出す面: "file"（手元のファイル）か "link"（YouTube）。変換できる場所ではリンク、公開サイトではファイル。
+    リンクを持って来た人にはいつもリンク、``?side=`` があればそのとおりに。"""
+    asked = request.args.get("side")
+    if asked in ("file", "link"):
+        return asked
+    return "link" if start_url() or mode != "guide" else "file"
 
 
 def _section(body: dict):

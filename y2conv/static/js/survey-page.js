@@ -5,7 +5,19 @@
   const survey = window.SURVEY;
   if (!el || !window.Survey || !survey) return;
 
-  /** 結果の形式を、変換の欄で最初から選ばれるようにする（app.js の remember が読む y2.choice）。 */
+  /** 変換のページが残した「いつ何を作ったか」（deck.js の y2.did: 使いみちか、使ったもの → 時刻）。 */
+  const did = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("y2.did")) || {};
+    } catch {
+      return {}; // 残っていないか、読めない
+    }
+  })();
+  /** 作った跡があれば終わりにする課題。聴き比べや機器での確認が要るものは、自分で印を付ける。 */
+  const SHOWN = { quiet: "quiet", cut: "cut", batch: "batch", ring: "ring", voice: "voice" };
+  const done = (task, since) => task.id in SHOWN && did[SHOWN[task.id]] > since;
+
+  /** 結果の使いみちを、変換のページで最初から選ばれるようにする（deck.js の remember が読む y2.choice）。 */
   function act(result) {
     const type = survey.types.find((t) => t.name[0] === result.type.name[0]);
     if (!type || !type.choice) return null;
@@ -32,7 +44,5 @@
     };
   }
 
-  // 変換できる場所（PC アプリと、自分で動かすサーバー）だけ: 公開サイトは案内だけで、選んでおく欄が無い
-  const convert = "convert" in el.dataset;
-  window.Survey.mount(el, survey, { base: el.dataset.base, home: el.dataset.summary, act: convert ? act : null });
+  window.Survey.mount(el, survey, { base: el.dataset.base, home: el.dataset.summary, act, done });
 })();

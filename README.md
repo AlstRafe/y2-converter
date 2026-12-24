@@ -1,10 +1,29 @@
 # Y2 Converter
 
-YouTube のリンクから **高品質な MP3 / M4A / MP4** を作るツール。Web のページ（サイト一覧の `/y2`、または自分の PC で `y2conv serve`）とコマンドラインがある。エンジンは [yt-dlp](https://github.com/yt-dlp/yt-dlp)、変換・結合は [ffmpeg](https://ffmpeg.org/)。
+手元の動画・音声と YouTube のリンクから **MP3 / M4A / WAV / MP4** を作るツール。Web のページ（サイト一覧の `/y2`、または自分の PC で `y2conv serve`）とコマンドラインがある。
+
+- **手元のファイル**（A 面）: ブラウザの中だけで変換する。ファイルはどこへも送らない。[Mediabunny](https://mediabunny.dev/) と WebCodecs、MP3 は LAME（WASM）
+- **YouTube のリンク**（B 面）: エンジンは [yt-dlp](https://github.com/yt-dlp/yt-dlp)、変換・結合は [ffmpeg](https://ffmpeg.org/)。公開のサイトではできず、PC アプリか自分の PC で行う
 
 自分の動画か、権利者が許可した動画だけに使うこと。YouTube の利用規約は許可のないダウンロードを認めていない（ページにも常に出している）。
 
-## 品質
+## 使いみち
+
+ページでは形式の名前ではなく、何に使うかで選ぶ（`?use=` の値）。
+
+| `use`   | 何のため                   | 中身                                              |
+| ------- | -------------------------- | ------------------------------------------------- |
+| `mp3`   | スマホや車で聴く           | MP3 320〜128 kbps、曲名・アーティスト・ジャケット |
+| `m4a`   | 音を変えずに残す           | 元の AAC をそのまま取り出す                       |
+| `voice` | 講義や会話を小さく         | MP3 64 kbps モノラル                              |
+| `ring`  | 着信音や合図に             | MP3 192 kbps、30 秒、音量をそろえてフェード       |
+| `wav`   | 編集ソフトに渡す           | 16 bit（手元のファイルだけ）                      |
+| `mp4`   | きれいなまま見る           | 映像も音声も作り直さない                          |
+| `tv`    | 古いテレビや iPhone で見る | H.264 + AAC、1080p まで                           |
+
+どれも波形を見ながら範囲を決められ、前後の無音切り、音量そろえ（-14 LUFS、頭打ちは -1 dB）、フェードを付けられる。A 面と B 面で同じ結果になるよう、B 面は `core.py` の `mono` / `level` / `fade` / `title` / `artist` で同じ指定を ffmpeg に渡す。
+
+## YouTube からの品質
 
 | 形式             | 中身                                                                                                                                                |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,7 +58,7 @@ y2conv "https://youtu.be/..." -f m4a                    # 元の音声のまま
 y2conv "https://youtu.be/..." --from 1:30 --to 2:45     # 一部だけ（どの形式でも）
 ```
 
-Web のページでは、どの形式でも「一部だけ切り出す」・大きさの目安・貼り付けボタンが使える。YouTube のアドレスの `www.youtube.com` を
+`/y2/?side=file&use=voice` のように、面（`side` = `file` / `link`）と使いみちを選んだ状態で開ける。YouTube のアドレスの `www.youtube.com` を
 `<このサイト>/y2` に書き換えると読み込んだ状態で開く（`/watch?v=`・`/shorts/`・`/live/`・`/embed/`・`/<動画 ID>`）。
 ホーム画面に追加すると、Android の YouTube アプリの「共有」から開ける（`manifest.webmanifest` の `share_target`）。
 
@@ -47,7 +66,7 @@ YouTube の仕様が変わって動かなくなったら `pip install -U "yt-dlp
 
 ## サイトとして（Home Page の VM）と PC アプリ
 
-[Home Page](https://github.com/AlstRafe/home-page) の `sites.toml` に `/y2` として載る。YouTube は VM（データセンター）からの取得を bot として断るので、公開のサイトは変換せず、PC アプリ「Hangar」（Home Page の `homepage/desktop.py`）へ案内する（`hosting.py`、mode `guide`）。変換は Hangar の中（mode `pc`）か、自分で動かす `python -m y2conv web`（mode `server`）で、どちらも使うのは持ち主だけなので上限は無い。
+[Home Page](https://github.com/AlstRafe/home-page) の `sites.toml` に `/y2` として載る。YouTube は VM（データセンター）からの取得を bot として断るので、公開のサイトは YouTube を変換せず（手元のファイルはブラウザの中で変換する）、PC アプリ「Hangar」（Home Page の `homepage/desktop.py`）へ案内する（`hosting.py`、mode `guide`）。変換は Hangar の中（mode `pc`）か、自分で動かす `python -m y2conv web`（mode `server`）で、どちらも使うのは持ち主だけなので上限は無い。
 
 - 変換は 1 度に 1 件、残りは順番待ち。できたファイルは 30 分で消す。動画の情報は 10 分覚える
 - Hangar は初めての変換で ffmpeg と deno を取ってくる（`y2conv/tools.py`、リリースの SHA-256 と照らす）
@@ -62,6 +81,17 @@ YouTube の仕様が変わって動かなくなったら `pip install -U "yt-dlp
 | `Y2CONV_FILE_TTL` | `1800`            | ファイルを残す秒数                                            |
 
 画面は 4 言語（日本語・韓国語・英語（英国）・繁体字中国語、`lang` クッキーはほかのサイトと共通）、ダーク / ライトもほかのサイトと共通。訳は `y2conv/texts.py`。変更は `changes.json`（リリースノート、`/y2/changes`）に 1 行足す。
+
+## ページの部品（`y2conv/static/js`）
+
+| ファイル                        | 役目                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| `deck.js`                       | 画面の操作: 2 つの面、使いみち、変換の開始と結果。`y2.choice` などの保存       |
+| `local.js`                      | 手元のファイルを開く・波形と音量を測る・変換する・ZIP にする（`window.Local`） |
+| `tape.js`                       | 波形と範囲のつまみ（`window.Tape`）                                            |
+| `pc.js`                         | PC アプリだけの、保存したファイル・まとめて変換・見回り・設定                  |
+| `vendor/`                       | Mediabunny と LAME。`package.json` の版を上げたら `npm run vendor` で作り直す  |
+| `survey*.js` / `css/survey.css` | 診断。`survey.js` と `survey.css` は全サイト共通（元は home-page）             |
 
 ## 書式とチェック
 

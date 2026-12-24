@@ -4,12 +4,16 @@
   "description": "Tools for the script and style in y2conv/static (Prettier, ESLint) and the browser check tests/ui/check.js (Playwright). The app itself is Python: requirements.txt.",
   "scripts": {
     "format": "prettier --write .",
-    "lint": "prettier --check . && eslint --max-warnings 0 ."
+    "lint": "prettier --check . && eslint --max-warnings 0 .",
+    "vendor": "node tools/media.mjs && prettier --write y2conv/static/vendor/LICENSES.md"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@mediabunny/mp3-encoder": "1.66.8",
+    "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "globals": "17.15.0",
+    "mediabunny": "1.66.8",
     "prettier": "3.10.3",
     "playwright": "1.66.0"
   }

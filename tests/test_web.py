@@ -106,15 +106,25 @@ class Web(unittest.TestCase):
         self.assertIn('data-summary="/survey"', page)
         self.assertIn('data-summary=""', self.client.get("/survey").get_data(as_text=True))
         data = (PACKAGE / "static" / "js" / "survey-data.js").read_text(encoding="utf-8")
+        form = self.client.get("/").get_data(as_text=True)
+        uses = set(re.findall(r'name="use" value="(\w+)"', form))
+        self.assertEqual(uses, {"mp3", "m4a", "voice", "ring", "wav", "mp4", "tv"})
         for address in set(re.findall(r'href: "([^"#]+)', data)):
             self.assertEqual(self.client.get(address).status_code, 200, address)
-        # 結果の「最初から選んでおく」は、変換の欄にある形式と音質だけ
-        choices = re.findall(r'choice: \{ format: "(\w+)", bitrate: (\d+)', data)
+            for use in re.findall(r"[?&]use=(\w+)", address):
+                self.assertIn(use, uses, address)
+        # 結果の「最初から選んでおく」は、変換の欄にある使いみちと音質だけ
+        choices = re.findall(r'choice: \{ use: "(\w+)", bitrate: (\d+)', data)
         self.assertEqual(len(choices), 5)
-        form = self.client.get("/").get_data(as_text=True)
-        for kind, kbps in choices:
-            self.assertIn(f'name="format" value="{kind}"', form)
+        for use, kbps in choices:
+            self.assertIn(use, uses)
             self.assertIn(f'name="bitrate" value="{kbps}"', form)
+        # 7 日間の課題: どの答えでも 6 つはあり（when の無いもの）、文と終わりの目安が 4 言語ある
+        tasks = re.findall(r'^    \{ id: "(\w+)",( when:)? .*?text: (\[.*?\]), pass: (\[.*?\]) \},$', data, re.M)
+        self.assertEqual(len(tasks), len({task[0] for task in tasks}))
+        self.assertGreaterEqual(sum(not when for _, when, _, _ in tasks), 6)
+        for name, _, text, done in tasks:
+            self.assertEqual((len(json.loads(text)), len(json.loads(done))), (4, 4), name)
 
     def test_tos_note_is_on_the_page(self):
         html = self.client.get("/").get_data(as_text=True).replace("<wbr>", "")
@@ -217,6 +227,39 @@ class Web(unittest.TestCase):
             answer = self.post("/api/convert", {"url": URL, "start": start, "end": end})
             self.assertEqual(answer.status_code, 400, (start, end))
 
+    def test_a_title_of_ones_own_and_the_sound_of_an_mp3(self):
+        body = {"url": URL, "format": "mp3", "bitrate": 192, "level": True, "fade": True, "start": 5, "end": 35}
+        self.assertEqual(self.post("/api/info", {"url": URL}).status_code, 200)
+        made = self.post("/api/convert", body | {"title": "  自作の\n曲 ", "artist": ""})
+        self.wait(made.get_json()["id"])
+        options = self.fake.calls[0][2]
+        self.assertEqual((options["title"], options["level"], options["fade"]), ("自作の 曲", True, 30.0))
+        self.assertNotIn("artist", options)
+        self.assertNotIn("mono", options)
+        # 終わりを決めなければ、動画の長さまで。M4A と MP4 には音の指定を渡さない
+        self.wait(self.post("/api/convert", {"url": URL, "fade": True, "mono": True}).get_json()["id"])
+        self.assertEqual(self.fake.calls[1][2]["fade"], fake_info(URL).duration)
+        self.wait(self.post("/api/convert", {"url": URL, "format": "mp4", "fade": True}).get_json()["id"])
+        self.assertNotIn("fade", self.fake.calls[2][2])
+        for title in (5, "x" * 201, ["a"]):
+            self.assertEqual(self.post("/api/convert", {"url": URL, "title": title}).status_code, 400, title)
+
+    def test_the_first_side_and_the_browser_converter(self):
+        """変換できる場所ではリンクの面から、?side= があればその面から。部品（WASM と Worker）は CSP が許す。"""
+        for address, side in (("/", "link"), ("/?side=file", "file"), ("/?side=x", "link")):
+            page = self.client.get(address)
+            self.assertIn(f'data-side="{side}"', page.get_data(as_text=True))
+        policy = page.headers["Content-Security-Policy"]
+        for part in ("'wasm-unsafe-eval'", "worker-src 'self'", "media-src 'self' blob:"):
+            self.assertIn(part, policy)
+        for name in ("engine", "worker"):
+            address = re.search(rf'data-{name}="([^"]+)"', page.get_data(as_text=True)).group(1)
+            with self.client.get(address) as file:
+                self.assertEqual((file.status_code, file.mimetype), (200, "text/javascript"))
+        # できあがった部品の版は package.json と同じ（違えば npm run vendor）
+        wanted = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["devDependencies"]["mediabunny"]
+        self.assertIn(f"mediabunny@{wanted} ", (PACKAGE / "static/vendor/media.js").read_text(encoding="utf-8")[:200])
+
     def test_a_long_video_a_cut_past_its_end_and_a_live_stream(self):
         self.post("/api/info", {"url": URL + "long"})
         self.assertEqual(self.post("/api/convert", {"url": URL + "long"}).status_code, 202)
@@ -266,7 +309,10 @@ class Modes(unittest.TestCase):
         client = self.make("guide")
         page = client.get("/").get_data(as_text=True)
         self.assertIn('id="app-only"', page)
-        self.assertNotIn('id="tool"', page)
+        # 手元のファイルはブラウザーの中で変換できる。YouTube の API の場所は渡さない
+        self.assertIn('data-mode="guide" data-side="file"', page)
+        self.assertNotIn("data-convert", page)
+        self.assertIn('data-side="link"', client.get("/?url=https://youtu.be/aaaaaaaaaaa").get_data(as_text=True))
         self.assertNotIn('id="limits"', page)
         self.assertIn("https://github.com/AlstRafe/home-page/releases/tag/app", page)
         under = client.get("/", environ_overrides={"homepage.home": "/"}).get_data(as_text=True)
@@ -495,5 +541,12 @@ class Modes(unittest.TestCase):
         with mock.patch.dict("os.environ", {"Y2CONV_MODE": "", "Y2CONV_WORK_DIR": tempfile.mkdtemp()}):
             app = hosting.site()["app"]
         self.assertIn('id="app-only"', app.test_client().get("/").get_data(as_text=True))
+        # サイト一覧の欄: どの行も、選んだ形式で開くページへ
+        for lang in i18n.LANGS:
+            said = hosting.preview(lang)
+            for words, address, code in said["items"]:
+                self.assertEqual(app.test_client().get(address).status_code, 200)
+                if lang != "ja":
+                    self.assertIsNone(KANA.search(said["title"] + words + code), (lang, words))
         with self.assertRaises(ValueError):
             create_app(mode="elsewhere")
