@@ -14,7 +14,15 @@
     }
   })();
   /** 作った跡があれば終わりにする課題。聴き比べや機器での確認が要るものは、自分で印を付ける。 */
-  const SHOWN = { quiet: "quiet", cut: "cut", batch: "batch", ring: "ring", voice: "voice" };
+  const SHOWN = {
+    quiet: "quiet",
+    cut: "cut",
+    batch: "batch",
+    ring: "ring",
+    voice: "voice",
+    send: "send",
+    join: "join",
+  };
   const done = (task, since) => task.id in SHOWN && did[SHOWN[task.id]] > since;
 
   /** 結果の使いみちを、変換のページで最初から選ばれるようにする（deck.js の remember が読む y2.choice）。 */

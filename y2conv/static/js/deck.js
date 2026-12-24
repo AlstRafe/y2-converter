@@ -17,7 +17,10 @@
   const pc = tool.dataset.mode === "pc";
   const choose = $("choose");
   const player = $("player");
-  const RING = 30;
+  /** 着信の長さ（秒）。iPhone が着信音にできるのは、30 秒より短い音だけ（iOS 26）。 */
+  const RING = 29;
+  /** ジャケットの画像の一辺（px）。これより大きい画像は縮めてから入れる。 */
+  const COVER = 1200;
 
   let side = tool.dataset.side;
   let link = null; // 読み込んだ YouTube の動画
@@ -42,6 +45,8 @@
     state.textContent = message || "";
     state.className = "state" + (kind ? " " + kind : "");
     state.hidden = !message;
+    // 画面の下のボタンから変換したとき、ずっと上に出たままにしない
+    if (kind === "error" && state.getBoundingClientRect().bottom < 0) state.scrollIntoView({ block: "center" });
   }
 
   function size(bytes) {
@@ -52,7 +57,7 @@
       bytes /= 1024;
       i++;
     }
-    return `${i ? bytes.toFixed(bytes < 10 ? 1 : 0) : Math.round(bytes)} ${units[i]}`;
+    return `${i ? bytes.toFixed(bytes < 10 ? 1 : 0) : Math.round(bytes)}\u00a0${units[i]}`;
   }
 
   /** "1:02:03"・"2:03.5"・"123" → 秒。空は null、読めなければ NaN。 */
@@ -116,6 +121,7 @@
     const name = asked || choice.use || (choice.compat ? "tv" : choice.format) || "mp3";
     pick("use", name);
     pick("bitrate", String(choice.bitrate || 320));
+    if (choice.limit) pick("limit", String(choice.limit));
     if (choice.height) pick("height", choice.height);
   }
 
@@ -125,10 +131,22 @@
     return !!found;
   }
 
+  /** 「送る」の上限（MB）。 */
+  const limit = () => Number(choose.elements.limit.value);
+  /** 「送る」でできる映像（local.js の fit）。収まらなければ null。 */
+  const plan = (item) =>
+    window.Local.fit(item.source, { limit: limit(), start: item.range[0], end: item.range[1] || item.duration });
+  /** ``name`` で変換できるもの（いまの面で）。 */
+  const able = (name) =>
+    (side === "file" ? files : [link]).filter((item) => (item?.source || item?.info) && !item.no[name]);
+  /** つなげて 1 本にするか。 */
+  const joining = () =>
+    side === "file" && window.Local.JOINS.includes(use()) && choose.elements.join.checked && able(use()).length > 1;
+
   /** できる大きさの目安。 */
   function about(name, item) {
     const [start, end] = item.range;
-    const how = { use: name, bitrate: Number(choose.elements.bitrate.value), start, end };
+    const how = { use: name, bitrate: Number(choose.elements.bitrate.value), limit: limit(), start, end };
     if (name === "ring") how.end = Math.min(end, start + RING);
     if (item.source) return window.Local.size(item.source, how);
     const { info } = item;
@@ -143,19 +161,30 @@
     return span * { mp3: how.bitrate, voice: 64, ring: 192 }[name] * 125;
   }
 
-  /** 選んだものと、いま入っているものに合わせて、行・欄・大きさを直す。 */
+  /** 使いみちの行の右端: できる大きさ（「送る」は映像の細かさも）。 */
+  function much(name, list) {
+    const plans = name === "send" ? list.map(plan) : [];
+    if (plans.length && !plans.some(Boolean)) return say("no_room");
+    const bytes = list.reduce((sum, item) => sum + about(name, item), 0);
+    if (!bytes) return "";
+    const [one] = plans;
+    const fine = plans.length === 1 ? ` · ${Math.min(one.width, one.height)}p${one.rate > 35 ? "60" : ""}` : "";
+    return size(bytes) + fine;
+  }
+
+  /** 選んだものと、いま入っているものに合わせて、行・欄・大きさを直す。いくつも選んでいれば、合わせた大きさ。 */
   function sync() {
     const item = current();
+    const all = (side === "file" ? files : [link]).filter((one) => one?.source || one?.info);
     for (const row of choose.querySelectorAll(".use")) {
       const radio = row.querySelector("input");
       const name = radio.value;
-      const here = row.dataset.sides.includes(side);
-      const no = item?.no?.[name];
-      row.hidden = !here || no === "no_picture";
+      const list = able(name);
+      const no = all.length && !list.length ? (item?.no?.[name] ?? all[0].no[name]) : "";
+      row.hidden = !row.dataset.sides.includes(side) || no === "no_picture";
       radio.disabled = row.hidden || !!no;
       row.classList.toggle("off", !!no);
-      const bytes = item && !radio.disabled ? about(name, item) : 0;
-      row.querySelector(".much").textContent = no ? say(no) : bytes ? size(bytes) : "";
+      row.querySelector(".much").textContent = no ? say(no) : radio.disabled ? "" : much(name, list);
     }
     if (choose.querySelector("input[name=use]:checked:disabled"))
       choose.querySelector("input[name=use]:not(:disabled)").checked = true;
@@ -166,16 +195,59 @@
       const part = item?.info?.duration ? (item.range[1] - item.range[0]) / item.info.duration : 1;
       radio.nextElementSibling.lastChild.textContent = bytes ? size(bytes * part) : "";
     }
+    const ready = able(use()).length;
     $("adjust").hidden = !reads(use());
+    $("join-row").hidden = side !== "file" || ready < 2 || !window.Local.JOINS.includes(use());
+    $("files").classList.toggle("joining", joining());
     const level = item?.source && reads(use()) ? window.Local.loudness(item.source, ...item.range) : null;
     $("level-note").textContent = level === null ? "" : say("level_now", { n: level.toFixed(1) });
     const button = $("convert");
-    const all = side === "file" ? files.filter((f) => f.source).length : 0;
-    button.disabled = !item || !!item.blocked || !!busy || (side === "file" && !item.source);
-    button.textContent = all > 1 ? say("convert_n", { n: all }) : say("convert");
+    // 開いているファイルが読めなくても、ほかに読めたものがあれば変換できる
+    button.disabled =
+      !!busy || !ready || !!item?.blocked || (use() === "send" && ready === 1 && !plan(able("send")[0]));
+    button.textContent = joining()
+      ? say("convert_joined", { n: ready })
+      : side === "file" && ready > 1
+        ? say("convert_n", { n: ready })
+        : say("convert");
+    docked();
   }
 
-  /** 使いみちが変わった: 着信は 30 秒と音量・フェード、声は音量をそろえる、をはじめの選択にする。 */
+  // --- 画面の下のボタン ---------------------------------------------------------
+  // スマホでは、ファイルを選んだところから変換のボタンまで 2 画面ぶんある。ボタンもできたものも見えていない間、
+  // いまの使いみちと大きさ、変換のボタン（変換中は進み具合とやめるボタン）を画面の下に出す。
+
+  const dock = $("dock");
+  const seen = new Set();
+  function docked() {
+    const button = $("convert");
+    dock.hidden = !!seen.size || (button.disabled && !busy);
+    if (dock.hidden) return;
+    const row = choose.querySelector(`.use:has(input[value="${use()}"])`);
+    const code = Object.assign(row.querySelector(".code").cloneNode(true), { id: "" });
+    const much = document.createElement("span");
+    much.textContent = joining() ? "" : row.querySelector(".much").textContent;
+    $("dock-use").replaceChildren(code, much);
+    $("dock-use").hidden = $("dock-go").hidden = !!busy;
+    $("dock-state").hidden = $("dock-stop").hidden = !busy;
+    $("dock-go").textContent = button.textContent;
+  }
+  const eye = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) seen[isIntersecting ? "add" : "delete"](target);
+    docked();
+  });
+  for (const id of ["convert", "job", "out"]) eye.observe($(id));
+
+  /** 進み具合を、変換のボタンの下と、画面の下と、タブの名前に。``part`` は 0〜1、undefined なら終わり。 */
+  const { title: page_name } = document;
+  function moved(text, part) {
+    $("job-state").textContent = $("dock-state").textContent = text;
+    $("bar").value = (part || 0) * 100;
+    dock.style.setProperty("--part", part || 0);
+    document.title = part === undefined ? page_name : `${Math.floor(part * 100)}% · ${page_name}`;
+  }
+
+  /** 使いみちが変わった: 着信は 29 秒と音量・フェード、声は音量をそろえる、をはじめの選択にする。 */
   function changed() {
     const name = use();
     choose.elements.level.checked = name === "ring" || name === "voice";
@@ -316,14 +388,32 @@
     $("cover").classList.toggle("empty", !item?.coverUrl && !film);
   }
 
-  async function setCover(blob) {
+  /** 大きな写真は縮めた JPEG に: そのまま入れると、1 曲ごとに何 MB も増える。画像として読めなければ null。 */
+  async function small(blob) {
+    if (/jpeg|png/.test(blob.type) && blob.size < 5e5) return blob;
+    const picture = await createImageBitmap(blob).catch(() => null);
+    if (!picture) return null;
+    const scale = Math.min(1, COVER / Math.max(picture.width, picture.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(picture.width * scale));
+    canvas.height = Math.max(1, Math.round(picture.height * scale));
+    const pen = canvas.getContext("2d");
+    pen.fillStyle = "#ffffff"; // 透けた PNG を黒くしない
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+  }
+
+  async function setCover(image) {
     const item = current();
+    const blob = image && (await small(image));
+    if (image && !blob) return show(say("bad_image"), "error");
     if (item.coverUrl) URL.revokeObjectURL(item.coverUrl);
     item.cover = blob
       ? { data: new Uint8Array(await blob.arrayBuffer()), mimeType: blob.type || "image/jpeg", kind: "coverFront" }
       : null;
     item.coverUrl = blob ? URL.createObjectURL(blob) : "";
-    cover();
+    if (item === current()) cover();
   }
 
   /** いま映っている場面を、真ん中の正方形に切ってジャケットにする。 */
@@ -350,21 +440,40 @@
     if (video) said.push(`${video.width}×${video.height} ${(video.codec || "?").toUpperCase()}`);
     if (audio)
       said.push(`${(audio.codec || "?").replace(/-.*/, "").toUpperCase()} ${Math.round(audio.bitrate / 1000)} kbps`);
-    return said.join(" · ");
+    return said.map((part) => part.replaceAll(" ", "\u00a0")).join("\u00a0· ");
   }
 
   async function add(list) {
     const wanted = [...list].filter((file) => file.size);
-    if (!wanted.length) return;
+    if (!wanted.length) return show(say("unreadable"), "error");
     // まだ何も変換していないあいだに 1 つだけ選び直したら、入れ替える
-    if (wanted.length === 1 && files.length === 1) drop(0);
+    if (wanted.length === 1 && files.length === 1 && !busy) drop(0);
     const first = files.length;
     for (const file of wanted) files.push({ file, name: named(file.name), range: [0, 0], title: named(file.name) });
     turn("file");
-    await select(first);
-    for (const item of files.slice(first + 1)) await ready(item);
-    listFiles();
-    sync();
+    // 音の形を描くのには時間がかかる。残りのファイルは、それを待たずに読む
+    const opened = select(first);
+    for (const item of files.slice(first + 1)) {
+      await ready(item);
+      listFiles();
+      sync();
+    }
+    await opened;
+    // 開いたものが読めなければ、読めたものを開く（読めなかったことは、文と一覧に残す）
+    const bad = files[picked]?.problem;
+    const next = bad ? files.findIndex((item) => item.source) : -1;
+    if (next < 0) return;
+    const { file } = files[picked];
+    await select(next);
+    show(`${file.name}: ${bad}`, "error");
+  }
+
+  /** 置かれたか貼られたもの。画像は、曲を開いていればそのジャケットに。 */
+  function take(list) {
+    const all = [...list];
+    const media = all.filter((file) => !file.type.startsWith("image/"));
+    if (all.length && !media.length && side === "file" && current()?.source) return setCover(all[0]);
+    return add(media.length ? media : all);
   }
 
   function drop(index) {
@@ -463,6 +572,7 @@
 
   function listFiles() {
     const box = $("files");
+    const at = [...box.querySelectorAll("button")].indexOf(document.activeElement);
     box.hidden = files.length < 2;
     box.textContent = "";
     files.forEach((item, index) => {
@@ -475,6 +585,20 @@
       const note = document.createElement("small");
       note.textContent = item.problem || (item.duration ? clock(item.duration) : "");
       if (item.problem) li.className = "bad";
+      const up = document.createElement("button");
+      up.type = "button";
+      up.className = "up";
+      up.textContent = "↑";
+      up.setAttribute("aria-label", `${say("move_up")}: ${item.file.name}`);
+      up.disabled = !index || !!busy;
+      up.addEventListener("click", () => {
+        const open = files[picked];
+        files.splice(index - 1, 0, ...files.splice(index, 1));
+        picked = files.indexOf(open);
+        listFiles();
+        const row = box.children[index - 1];
+        (row.querySelector(".up:enabled") || row.querySelector("button")).focus();
+      });
       const out = document.createElement("button");
       out.type = "button";
       out.className = "remove";
@@ -485,37 +609,60 @@
         drop(index);
         select(Math.min(index < picked ? picked - 1 : picked, files.length - 1));
       });
-      li.append(name, note, out);
+      li.append(name, note, up, out);
       box.append(li);
     });
+    // 作り直した一覧でも、キーボードの位置を失わない
+    if (at >= 0) [...box.querySelectorAll("button")].at(Math.min(at, files.length * 3 - 1))?.focus();
   }
 
   // --- ファイルの変換 ----------------------------------------------------------
 
-  const results = [];
+  const results = []; // 作った順
+
+  /** 変換のあいだ、スマホの画面を消さない（消えると変換も止まる）。使えないブラウザーでは何もしない。 */
+  const awake = () => navigator.wakeLock?.request("screen").catch(() => null);
 
   async function convertFiles() {
-    const jobs = files.filter((item) => item.source);
     const name = use();
     const form = choose.elements;
-    player.pause();
-    $("job").hidden = false;
-    $("stop").hidden = false;
+    const together = joining();
+    let quit = false;
+    let job = null;
+    let last = null;
     let ended = "";
-    busy = { stop() {} };
+    player.pause();
+    busy = {
+      stop() {
+        quit = true;
+        job?.stop();
+      },
+    };
+    $("job").hidden = $("stop").hidden = $("bar").hidden = false;
+    moved(say("reading"), 0);
     listFiles();
     sync();
-    for (const [index, item] of jobs.entries()) {
-      const ahead = jobs.length > 1 ? `${index + 1} / ${jobs.length} · ${item.name} · ` : "";
-      if (item.no?.[name]) {
-        ended = `${item.file.name}: ${say(item.no[name])}`;
-        continue;
-      }
-      const [start, whole] = item.range;
-      const end = name === "ring" ? Math.min(whole, start + RING) : whole;
+    const lock = awake();
+    await Promise.all(files.map(ready)); // 押したときにまだ読んでいたファイルも一緒に
+    const jobs = [];
+    for (const item of files) {
+      if (item.source && !item.no[name]) jobs.push(item);
+      else ended = `${item.file.name}: ${item.source ? say(item.no[name]) : item.problem}`;
+    }
+    const work = together && jobs.length > 1 ? [jobs] : jobs.map((item) => [item]);
+    for (const [index, group] of work.entries()) {
+      const [item] = group;
+      const ahead = work.length > 1 ? `${index + 1} / ${work.length} · ${item.name} · ` : "";
+      const pieces = group.map(({ source, range: [start, end] }) => ({
+        source,
+        start,
+        end: name === "ring" ? Math.min(end, start + RING) : end,
+      }));
+      const [{ start, end }] = pieces;
       const how = {
         use: name,
         bitrate: Number(form.bitrate.value),
+        limit: limit(),
         start,
         end,
         level: form.level.checked,
@@ -524,40 +671,45 @@
         artist: (item.artist || "").trim(),
         cover: item.cover,
       };
+      const span = pieces.reduce((sum, piece) => sum + piece.end - piece.start, 0);
       const began = performance.now();
-      const bar = $("bar");
-      bar.hidden = false;
-      bar.value = 0;
-      $("job-state").textContent = ahead + say("converting");
-      const job = window.Local.make(item.source, how, (done) => {
-        bar.value = done * 100;
+      const tell = (done) => {
         tape.turn(true, done);
         const left = done > 0.05 ? ((performance.now() - began) / done) * (1 - done) : 0;
-        $("job-state").textContent =
-          ahead +
-          `${say("converting")} ${Math.floor(done * 100)}%` +
-          (left > 2000 ? " · " + say("left", { time: clock(left / 1000) }) : "");
-      });
-      busy = job;
+        moved(
+          `${ahead}${say("converting")} ${Math.floor(done * 100)}%` +
+            (left > 2000 ? " · " + say("left", { time: clock(left / 1000) }) : ""),
+          (index + done) / work.length,
+        );
+      };
+      if (quit) break;
+      tell(0);
+      job = group.length > 1 ? window.Local.join(pieces, how, tell) : window.Local.make(item.source, how, tell);
       try {
         const blob = await job.done;
-        noted(name, jobs.length > 1 && "batch", item.trimmed, end - start < item.duration - 0.5 && "cut");
-        result(fileName(how, item), blob, (performance.now() - began) / 1000, end - start);
+        noted(
+          name,
+          jobs.length > 1 && (group.length > 1 ? "join" : "batch"),
+          item.trimmed,
+          end - start < item.duration - 0.5 && "cut",
+        );
+        last = result(fileName(how, item), blob, (performance.now() - began) / 1000, span, last);
       } catch (error) {
+        if (quit) break;
         ended = say(error.code || "other");
-        if (error.code === "stopped") break;
         if (!error.code) console.warn(error);
       }
     }
+    if (quit) ended = say("stopped");
     busy = null;
+    lock?.then((held) => held?.release());
     tape.turn(false);
-    $("stop").hidden = true;
-    $("job-state").textContent = ended || say("done");
+    moved(ended || say("done"));
+    $("stop").hidden = $("bar").hidden = true;
     $("job").hidden = !ended;
-    $("bar").hidden = true;
     listFiles();
     sync();
-    if (!ended) $("out-list").querySelector("a")?.focus();
+    if (!ended) $("out-list").querySelector("a").focus();
   }
 
   /** できるファイルの名前: 曲名（Windows で使えない文字は除く）と、着信なら秒数。 */
@@ -575,10 +727,11 @@
     return name;
   }
 
-  function result(name, blob, took, span) {
+  /** できたものを一覧へ: 新しいものが上。まとめて作ったものは、``after`` の下に順に。 */
+  function result(name, blob, took, span, after) {
     const url = URL.createObjectURL(blob);
-    const item = { name, blob, url };
-    results.unshift(item);
+    const item = { name, blob, url, saved: false };
+    results.push(item);
     const li = document.createElement("li");
     const title = document.createElement("b");
     title.textContent = name;
@@ -595,6 +748,7 @@
     save.href = url;
     save.download = name;
     save.textContent = say("save");
+    save.addEventListener("click", () => (item.saved = true));
     const row = document.createElement("p");
     row.className = "ready";
     row.append(save);
@@ -604,27 +758,35 @@
       share.type = "button";
       share.className = "more";
       share.textContent = say("share");
-      share.addEventListener("click", () => navigator.share({ files: [shared] }).catch(() => {}));
+      share.addEventListener("click", () =>
+        navigator
+          .share({ files: [shared] })
+          .then(() => (item.saved = true))
+          .catch(() => {}),
+      );
       row.append(share);
     }
     li.append(title, note, media, row);
-    $("out-list").prepend(li);
+    if (after) after.after(li);
+    else $("out-list").prepend(li);
     $("out").hidden = false;
     $("save-all").hidden = results.length < 2;
+    return li;
   }
 
   $("save-all").addEventListener("click", async () => {
-    const blob = await window.Local.zip([...results].reverse());
+    const blob = await window.Local.zip(results);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "Y2 Converter.zip";
     a.click();
+    for (const item of results) item.saved = true;
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   });
-  $("stop").addEventListener("click", () => busy?.stop());
+  for (const id of ["stop", "dock-stop"]) $(id).addEventListener("click", () => busy?.stop());
   // 変換中か、できたものを保存していないまま閉じようとしたら、ブラウザーに確かめてもらう
   window.addEventListener("beforeunload", (event) => {
-    if (busy) event.preventDefault();
+    if (busy || results.some((item) => !item.saved)) event.preventDefault();
   });
 
   // --- YouTube のリンク --------------------------------------------------------
@@ -768,6 +930,7 @@
         $("ready").hidden = true;
         $("bar").removeAttribute("value");
         $("job-state").textContent = say("queued");
+        $("job").scrollIntoView({ block: "nearest" }); // 画面の下のボタンから始めたとき
         watch(made.id, ++round, 0);
       })
       .catch((error) => {
@@ -915,10 +1078,14 @@
 
   // --- つなぐ -----------------------------------------------------------------
 
-  window.Local.set({
-    media: new URL(tool.dataset.engine, location.href).href,
-    worker: new URL(tool.dataset.worker, location.href).href,
-  });
+  window.Local.set(
+    Object.fromEntries(
+      Object.entries({ media: "engine", help: "help", mp3: "mp3", aac: "aac" }).map(([key, name]) => [
+        key,
+        new URL(tool.dataset[name], location.href).href,
+      ]),
+    ),
+  );
   $("file").addEventListener("change", (event) => {
     add(event.target.files);
     event.target.value = "";
@@ -945,12 +1112,24 @@
   document.addEventListener("drop", (event) => {
     event.preventDefault();
     dropping(!!(over = 0));
-    if (event.dataTransfer.files.length) return add(event.dataTransfer.files);
-    const text = event.dataTransfer.getData("text/uri-list") || event.dataTransfer.getData("text/plain");
+    if (event.dataTransfer.files.length) return take(event.dataTransfer.files);
+    linked(event.dataTransfer.getData("text/uri-list") || event.dataTransfer.getData("text/plain"));
+  });
+  function linked(text) {
     if (!text) return;
     turn("link");
     $("url").value = text.split("\n")[0].trim();
     readLink();
+  }
+  // Ctrl+V も、文字を書く欄の外ならどこでも: ファイル、ジャケットの画像、YouTube のリンク
+  document.addEventListener("paste", (event) => {
+    if (event.target.closest?.("textarea, input:not([type=file], [type=radio], [type=checkbox])")) return;
+    if (event.clipboardData.files.length) {
+      event.preventDefault();
+      return take(event.clipboardData.files);
+    }
+    const text = event.clipboardData.getData("text/plain").trim();
+    if (/^https?:\/\/(\S+\.)?(youtube\.com|youtu\.be)\//i.test(text)) linked(text);
   });
 
   $("load").addEventListener("submit", (event) => {
@@ -1012,10 +1191,15 @@
   });
   choose.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!current() || busy) return;
-    if (!typed()) return $("cut-start").focus();
+    if (!current() || busy || $("convert").disabled) return;
+    if ((side === "link" || current().source) && !typed()) return $("cut-start").focus();
     const form = choose.elements;
-    keep(CHOICE, { use: use(), bitrate: Number(form.bitrate.value), height: form.height?.value || "" });
+    keep(CHOICE, {
+      use: use(),
+      bitrate: Number(form.bitrate.value),
+      limit: limit(),
+      height: form.height?.value || "",
+    });
     if (side === "file") convertFiles();
     else convertLink();
   });
