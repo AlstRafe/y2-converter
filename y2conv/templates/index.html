@@ -53,7 +53,7 @@
 </div>
 </section>
 
-<form class="uses" id="choose">
+<form class="uses" id="choose"{% if mode == "guide" and first_side == "link" %} hidden{% endif %}>
 <fieldset class="list">
 <legend>{{ t('何に使うかで選ぶ') }}</legend>
 {{ use("mp3", "MP3", t('スマホや車で聴く'), t('曲名とジャケット付き')) }}

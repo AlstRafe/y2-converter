@@ -4,10 +4,10 @@
       "day": "2026-12-25",
       "kind": "fix",
       "pr": [19],
-      "ja": "「変換のしかた診断」を開いた直後に、下の内容が動いていました。最初から同じ位置に出るようにしました。",
-      "ko": "‘변환 방식 진단’을 열자마자 아래 내용이 움직였습니다. 이제 처음부터 같은 자리에 나옵니다.",
-      "en-GB": "What stands below “Which format for me?” no longer moves just after the page opens.",
-      "zh-TW": "開啟「轉檔方式診斷」後，下方內容不再移動，一開始就會顯示在固定位置。"
+      "ja": "「変換のしかた診断」と「YouTube」の面は、開いた直後に下の内容が動いていました。最初から同じ位置に出るようにしました。",
+      "ko": "‘변환 방식 진단’과 ‘YouTube’ 면을 열자마자 아래 내용이 움직였습니다. 이제 처음부터 같은 자리에 나옵니다.",
+      "en-GB": "“Which format for me?” and the YouTube side no longer move just after the page opens.",
+      "zh-TW": "開啟「轉檔方式診斷」和「YouTube」這一面後，下方內容不再移動，一開始就會顯示在固定位置。"
     },
     {
       "day": "2026-12-25",
