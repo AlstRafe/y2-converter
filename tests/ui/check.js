@@ -224,8 +224,41 @@ async function film(page, where) {
   }
 }
 
+/** What moves by itself once a page has opened (layout shift): a first visitor gets the scripts a moment after the first
+ *  screen, so they are held back here. What they fill in needs its place in the page from the start. */
+async function still(browser) {
+  for (const width of [390, 1366]) {
+    const context = await browser.newContext({ viewport: { width, height: 760 }, locale: "ja" });
+    await context.addCookies([{ name: "lang", value: "ja", url: base }]);
+    await context.addInitScript(() => {
+      window.moved = [];
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const node = entry.sources[0] && entry.sources[0].node;
+          const element = node && (node.nodeType === 1 ? node : node.parentElement);
+          window.moved.push([entry.value, element ? `${element.tagName}.${element.className}` : "?"]);
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    const page = await context.newPage();
+    await page.route(/./, async (route) => {
+      if (route.request().resourceType() === "script") await new Promise((resolve) => setTimeout(resolve, 500));
+      await route.continue().catch(() => {}); // the page has moved on
+    });
+    for (const path of PAGES) {
+      await page.goto(base + path);
+      await page.waitForTimeout(400);
+      const moved = await page.evaluate(() => window.moved);
+      const sum = moved.reduce((all, [value]) => all + value, 0);
+      if (sum > 0.02) problems.push(`${width}px ${path}: moves while loading (${sum.toFixed(3)}): ${moved[0][1]}`);
+    }
+    await context.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+  await still(browser);
   for (const lang of LANGS) {
     for (const scheme of ["light", "dark"]) {
       const context = await browser.newContext({ colorScheme: scheme, reducedMotion: "reduce" });

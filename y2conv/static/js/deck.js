@@ -1222,7 +1222,6 @@
   changed();
   marked();
   made();
-  if (guide && side === "link") choose.hidden = true;
   // サイト一覧のカードの欄などから ?url= で来たとき
   if (side === "link" && $("url").value.trim()) readLink();
 })();

@@ -165,6 +165,12 @@ class Web(unittest.TestCase):
                 self.assertEqual(bool(hidden), side not in sides, (side, sides))
             options = re.findall(r'<div class="option" data-use="(\w+)"[^>]*?( hidden)?>', html)
             self.assertEqual([name for name, hidden in options if not hidden], ["mp3"])
+        # 公開サイトのリンクの面は PC アプリへの案内だけ。使いみちの表が先に見えて、消えると下が跳ぶ
+        guide = create_app(mode="guide", work=tempfile.mkdtemp()).test_client()
+        for side in ("file", "link"):
+            html = guide.get(f"/?side={side}").get_data(as_text=True)
+            self.assertEqual('id="choose" hidden>' in html, side == "link")
+            self.assertEqual('id="app-only" hidden>' in html, side == "file")
 
     def test_lang_query_sets_the_cookie(self):
         answer = self.client.get("/?lang=ko&url=x")
