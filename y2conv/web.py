@@ -316,12 +316,13 @@ def create_app(
             "share_target": {
                 "action": top_url,
                 "method": "GET",
+                "enctype": "application/x-www-form-urlencoded",
                 "params": {"title": "title", "text": "text", "url": "url"},
             },
         }
         response = jsonify(body)
         response.mimetype = "application/manifest+json"
-        response.headers["Cache-Control"] = "public, max-age=3600"
+        response.headers["Cache-Control"] = "private, no-cache"  # 言語は Cookie で決まる
         return response
 
     @app.get("/survey")

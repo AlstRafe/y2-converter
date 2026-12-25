@@ -1244,10 +1244,11 @@ body:has(.dock:not([hidden])) .foot {
     background-position-x: 60rem, 60rem;
   }
 }
+/* スクロールに結び付けた動きは、ずれた所から始まるだけで薄くはしない: iPhone の「フルページ」のスクリーンショットは、
+   まだ見ていない部分を動きの始まりの姿で写す（tests/test_web.py） */
 @keyframes slide {
   from {
-    opacity: 0;
-    transform: translateX(-1.25rem);
+    transform: translateY(1rem);
   }
 }
 
