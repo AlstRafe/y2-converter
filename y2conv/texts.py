@@ -410,6 +410,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "This browser cannot play the file, but it can still be converted.",
         "zh-TW": "此瀏覽器無法播放這個檔案，但仍可轉換。",
     },
+    "読めるファイル": {"ko": "읽을 수 있는 파일", "en-GB": "Files it can read", "zh-TW": "可讀取的檔案"},
     "動画か音声のファイルとして読めませんでした。": {
         "ko": "동영상이나 음성 파일로 읽지 못했습니다.",
         "en-GB": "This could not be read as a video or audio file.",

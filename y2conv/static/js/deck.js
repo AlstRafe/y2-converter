@@ -45,6 +45,13 @@
     state.textContent = message || "";
     state.className = "state" + (kind ? " " + kind : "");
     state.hidden = !message;
+    if (message?.endsWith(say("unreadable"))) {
+      // AVI や WMV は動画なのに読めない。どれなら読めるかは「困ったとき」にある
+      const help = document.createElement("a");
+      help.href = "#help-read";
+      help.textContent = say("readable");
+      state.append(" ", help);
+    }
     // 画面の下のボタンから変換したとき、ずっと上に出たままにしない
     if (kind === "error" && state.getBoundingClientRect().bottom < 0) state.scrollIntoView({ block: "center" });
   }

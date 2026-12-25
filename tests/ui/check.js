@@ -134,6 +134,8 @@ async function several(page, where) {
     .catch(() => {
       problems.push(`${where}: the first file that can be read is not open`);
     });
+  if (!(await page.$('#state a[href="#help-read"]')))
+    problems.push(`${where}: nothing leads from the bad file to what can be read`);
   if (!(await page.isVisible("#dock-go"))) problems.push(`${where}: no convert button at hand on a phone`);
   await page.check("#join-row input");
   await look(page, `${where} several`);
