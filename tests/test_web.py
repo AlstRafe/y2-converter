@@ -200,7 +200,23 @@ class Web(unittest.TestCase):
         for icon in data["icons"]:
             with self.client.get(icon["src"]) as file:
                 self.assertEqual(file.status_code, 200, icon["src"])
-        self.assertIn('rel="manifest"', self.client.get("/").get_data(as_text=True))
+        # Cookie と一緒に頼ませる（crossorigin）: 選んだ言語の名前と説明になる
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertRegex(page, r'<link rel="manifest" href="[^"]+" crossorigin="use-credentials">')
+
+    def test_scroll_motion_starts_readable(self):
+        """iPhone の「フルページ」のスクリーンショットは、まだ見ていない部分を動きの始まりの姿で写す: 薄い所から
+        始めると、よくある質問と形式の表が白く抜ける（2026-12-26）。"""
+        css = (ROOT / "y2conv" / "static" / "css" / "deck.css").read_text(encoding="utf-8")
+        frames = dict(re.findall(r"@keyframes ([\w-]+) \{\n(.*?)\n\}", css, re.S))
+        tied = [
+            name
+            for block in re.findall(r"\{([^{}]*animation-timeline:[^{}]*)\}", css)
+            for name in re.findall(r"animation: ([\w-]+)", block)
+        ]
+        self.assertGreater(len(tied), 1)
+        for name in tied:
+            self.assertNotRegex(frames[name], r"opacity|clip-path|visibility|filter", name)
 
     # --- API ---
 

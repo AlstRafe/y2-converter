@@ -1,6 +1,15 @@
 {
   "changes": [
     {
+      "day": "2026-12-26",
+      "kind": "fix",
+      "pr": [22],
+      "ja": "iPhone の「フルページ」など、ページ全体を写すスクリーンショットで、「形式のちがい」の表と「困ったとき」が白く抜けていたのを直しました。ホーム画面に追加したアプリの説明も、選んだ言語になります。",
+      "ko": "iPhone의 ‘전체 페이지’처럼 페이지 전체를 담는 스크린샷에서 ‘형식의 차이’ 표와 ‘문제가 생기면’이 비어 있던 문제를 고쳤습니다. 홈 화면에 추가한 앱의 설명도 고른 언어로 나옵니다.",
+      "en-GB": "A screenshot of a whole page, such as an iPhone’s “Full Page”, no longer leaves out the table under How the formats differ and the answers under When something goes wrong. The app added to a home screen now has its description in the language you chose.",
+      "zh-TW": "用 iPhone 的「整頁」等方式擷取整個頁面時，「格式的差異」表格與「遇到問題時」會變成空白的問題已修正。加入主畫面的 App，說明也會使用所選的語言。"
+    },
+    {
       "day": "2026-12-25",
       "kind": "better",
       "pr": [20],
