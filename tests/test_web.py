@@ -9,7 +9,7 @@ import time
 import unittest
 from pathlib import Path
 
-from y2conv import PACKAGE, ROOT, changes, core, i18n, jobs
+from y2conv import PACKAGE, ROOT, changes, core, find, i18n, jobs
 from y2conv.texts import ERRORS, TEXTS
 from y2conv.web import create_app
 
@@ -302,6 +302,53 @@ class Translations(unittest.TestCase):
                 self.assertIsNone(KANA.search(text), (ja, lang))  # かなも中黒「・」も残さない
                 if lang == "zh-TW":  # 繁体字（Big5）の漢字だけ: 簡体字や日本の新字体を混ぜない
                     self.assertEqual([c for c in text if re.match(r"[㐀-鿿]", c) and not in_big5(c)], [], ja)
+
+
+class FindTests(unittest.TestCase):
+    """全サイトの検索（Home Page）への答え: y2conv/find.py。"""
+
+    def test_what_people_type_in_each_language(self):
+        first = lambda words, lang: find.find(words, lang)[0][1]  # noqa: E731
+        wanted = {
+            "/?side=file&use=ring": {"ja": "着信音", "ko": "벨소리", "en-GB": "ringtone", "zh-TW": "鈴聲"},
+            "/?side=file&use=mp3&level=1": {"ja": "音量", "ko": "볼륨", "en-GB": "volume", "zh-TW": "音量"},
+            "/?side=file&use=mp3&join=1": {"ja": "結合", "ko": "합치기", "en-GB": "merge", "zh-TW": "合併"},
+            "/?side=file&use=mp3": {"ja": "カット", "ko": "MP3", "en-GB": "trim", "zh-TW": "剪切"},
+            "/?side=file&use=mp4": {"ja": "ＭＰ４", "ko": "mp4", "en-GB": "MP4", "zh-TW": "mp4"},
+            "/?side=link": {"ja": "youtube", "ko": "유튜브", "en-GB": "YouTube download", "zh-TW": "youtube"},
+            "/#help-quiet": {"ja": "音が小さい", "ko": "소리가 작음", "en-GB": "too quiet", "zh-TW": "聲音太小"},
+        }
+        for address, asked in wanted.items():
+            for lang, words in asked.items():
+                self.assertEqual(first(words, lang), address, (lang, words))
+        self.assertEqual(first("ふぇーど", "ja"), "/?side=file&use=mp3&fade=1")  # 変換する前のひらがな
+        self.assertEqual(find.find("cording", "en-GB"), [])  # 英字は語の頭だけ
+        self.assertEqual(find.find("天気", "ja"), [])
+        self.assertLessEqual(len(find.find("mp", "ja")), find.FOUND)
+
+    def test_every_answer_opens_and_is_in_the_readers_language(self):
+        client = create_app(mode="guide", work=tempfile.mkdtemp()).test_client()
+        shown = client.get("/").get_data(as_text=True)
+        for title, address, (_, note), _ in (*find.ROWS, find.GUIDE, find.HERE):
+            self.assertEqual(client.get(address.partition("#")[0]).status_code, 200, address)
+            if "#" in address:
+                self.assertIn(f'id="{address.partition("#")[2]}"', shown)
+            for lang in ("ko", "en-GB", "zh-TW"):
+                for said in filter(None, (title, note)):
+                    self.assertIn(lang, TEXTS.get(said, {}), said)
+        # アプリの中では、ここで変換できる
+        self.assertIn("アプリ", find.find("youtube", "ja")[0][0])
+        self.assertEqual(find.find("youtube", "ja", mode="pc")[0][0], "YouTube のリンクを貼る")
+
+    def test_the_marks_an_address_can_set(self):
+        """level=1 などは、ページの印（変換する前の欄）の名前と同じ（deck.js の marked）。"""
+        script = (PACKAGE / "static/js/deck.js").read_text(encoding="utf-8")
+        names = re.search(r"for \(const name of (\[.+?\])\) if \(asked", script).group(1)
+        page = (PACKAGE / "templates/index.html").read_text(encoding="utf-8")
+        for name in json.loads(names):
+            self.assertIn(f'<input type="checkbox" name="{name}">', page)
+        used = {name for row in find.ROWS for name in re.findall(r"&(\w+)=1", row[1])}
+        self.assertEqual(used, set(json.loads(names)))
 
 
 class Changes(unittest.TestCase):

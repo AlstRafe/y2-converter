@@ -63,9 +63,10 @@ async function link(page, where, pc) {
 
 /** One's own file, converted in the browser: the sample sound, its silence cut off, as an MP3 of the right length. */
 async function file(page, where) {
-  await page.goto(base + "/?side=file&use=mp3");
+  await page.goto(base + "/?side=file&use=mp3&level=1"); // as the search over all sites opens it (y2conv/find.py)
   await page.click("#sample");
   await page.waitForSelector("#quiet:not([hidden])");
+  if (!(await page.isChecked("[name=level]"))) problems.push(`${where}: opening a file took the mark off`);
   await page.click("#quiet");
   await page.focus("[data-end=to]");
   await page.keyboard.press("Shift+ArrowLeft");

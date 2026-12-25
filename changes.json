@@ -2,6 +2,33 @@
   "changes": [
     {
       "day": "2026-12-25",
+      "kind": "new",
+      "pr": [17],
+      "ja": "どのサイトの虫眼鏡（全サイト検索）でも、「着信音」「カット」「音量」「圧縮」「つなげる」のような言葉から、その形式や印を選んだ状態でこのページを開けるようにしました。",
+      "ko": "어느 사이트의 돋보기(전체 사이트 검색)에서든 ‘벨소리’, ‘자르기’, ‘음량’, ‘압축’, ‘합치기’ 같은 말로 찾으면, 그 형식이나 체크를 고른 상태로 이 페이지가 열립니다.",
+      "en-GB": "The search across all sites (the magnifying glass) now knows what this page can do: “ringtone”, “cut”, “volume”, “compress” or “join” opens it with the right choice already made.",
+      "zh-TW": "在任何網站的放大鏡（跨網站搜尋）輸入「鈴聲」「剪輯」「音量」「壓縮」「合併」，就會開啟這個頁面，並先選好對應的格式或選項。"
+    },
+    {
+      "day": "2026-12-25",
+      "kind": "fix",
+      "pr": [17],
+      "ja": "「音量をそろえる」と「始めと終わりをフェード」に付けた印が、次のファイルを開くと外れていたのを直しました。",
+      "ko": "‘음량 맞추기’와 ‘시작과 끝을 페이드’에 넣은 체크가 다음 파일을 열면 풀리던 문제를 고쳤습니다.",
+      "en-GB": "Ticks on “Even out the volume” and “Fade in and out” were lost when the next file opened. They now stay.",
+      "zh-TW": "修正勾選「統一音量」與「開頭與結尾淡入淡出」後，開啟下一個檔案時勾選會消失的問題。"
+    },
+    {
+      "day": "2026-12-25",
+      "kind": "fix",
+      "pr": [17],
+      "ja": "一部のブラウザ（Linux の GNOME Web など）で、選んだ kbps より音質の低い MP3 ができていたのを直しました。",
+      "ko": "일부 브라우저(Linux의 GNOME Web 등)에서 고른 kbps보다 음질이 낮은 MP3가 만들어지던 문제를 고쳤습니다.",
+      "en-GB": "In some browsers (GNOME Web on Linux, for one), MP3s came out at a lower quality than the kbps you picked. That is fixed.",
+      "zh-TW": "修正在部分瀏覽器（例如 Linux 的 GNOME Web）中，做出的 MP3 音質低於所選 kbps 的問題。"
+    },
+    {
+      "day": "2026-12-25",
       "kind": "fix",
       "pr": [16],
       "ja": "小さいスマホで文字をいちばん大きくすると、「手元のファイル / YouTube」の切り替えが黄色い枠からはみ出すのを直しました。言葉やかっこの途中で行が折れる所も減らしました。",
