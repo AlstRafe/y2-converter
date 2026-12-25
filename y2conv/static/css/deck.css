@@ -1195,6 +1195,11 @@ body:has(.dock:not([hidden])) .foot {
   padding: 0.85rem 0;
   border-top: 1px solid var(--edge);
 }
+/* The one a link led to (the search over all sites, find.py) */
+.faq > div:target {
+  padding-left: 0.75rem;
+  border-left: 4px solid #ffd400;
+}
 .faq dt {
   font-weight: 700;
 }

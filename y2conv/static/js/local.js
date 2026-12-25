@@ -33,7 +33,8 @@
       globalThis[Symbol.for("mediabunny:workerUrl")] = place.help;
       globalThis[Symbol.for("@mediabunny/mp3-encoder:workerUrl")] = place.mp3;
       globalThis[Symbol.for("@mediabunny/aac-encoder:workerUrl")] = place.aac;
-      if (!(await m.canEncodeAudio("mp3"))) m.registerMp3Encoder();
+      // MP3 はいつも LAME で。ブラウザーのもの（Linux の WebKit）は、選んだ kbps を守らない
+      m.registerMp3Encoder();
       // Firefox と Linux のブラウザーには AAC のエンコーダーが無い（本体は使うときに初めて読み込む）
       if (!(await m.canEncodeAudio("aac"))) m.registerAacEncoder();
       return m;

@@ -532,6 +532,44 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "YouTube's audio is AAC at about 128 kbps or Opus at about 160 kbps. No format makes it better than that.",
         "zh-TW": "YouTube 的聲音是約 128 kbps 的 AAC 或約 160 kbps 的 Opus。轉成任何格式都不會比原本更好。",
     },
+    # --- 全サイトの検索への答え（find.py）---
+    "好きなところだけカットする": {
+        "ko": "원하는 부분만 자르기",
+        "en-GB": "Cut out just the part you want",
+        "zh-TW": "只剪出想要的部分",
+    },
+    "始めと終わりを選ぶ。前後の無音も切れる": {
+        "ko": "시작과 끝을 고르기. 앞뒤 무음도 자르기",
+        "en-GB": "Pick the start and the end; trims silence too",
+        "zh-TW": "選擇開頭與結尾，也能剪掉前後靜音",
+    },
+    "音楽配信と同じくらいの大きさに": {
+        "ko": "음원 서비스와 비슷한 크기로",
+        "en-GB": "About as loud as music streaming",
+        "zh-TW": "調到和音樂串流差不多的音量",
+    },
+    "0.5 秒で入り、2 秒で消える": {
+        "ko": "0.5초에 들어오고 2초에 사라짐",
+        "en-GB": "In over 0.5 s, out over 2 s",
+        "zh-TW": "0.5 秒淡入，2 秒淡出",
+    },
+    "曲名・アーティスト・ジャケットを付ける": {
+        "ko": "곡명, 아티스트, 앨범 아트 넣기",
+        "en-GB": "Add the title, artist and cover",
+        "zh-TW": "加上曲名、歌手與封面",
+    },
+    "MP3 と M4A": {"ko": "MP3와 M4A", "en-GB": "MP3 and M4A", "zh-TW": "MP3 與 M4A"},
+    "使いみちから形式を選ぶ": {
+        "ko": "용도로 형식 고르기",
+        "en-GB": "Pick a format by what it is for",
+        "zh-TW": "依用途選格式",
+    },
+    "大きさ、もとからの変化、開けるところ": {
+        "ko": "크기, 원본과의 차이, 열 수 있는 곳",
+        "en-GB": "Size, what changes, what opens them",
+        "zh-TW": "大小、與原檔的差異、可開啟的裝置",
+    },
+    "Windows、無料": {"ko": "Windows, 무료", "en-GB": "Windows, free", "zh-TW": "Windows，免費"},
     # --- 困ったとき ---
     "困ったとき": {"ko": "문제가 생기면", "en-GB": "When something goes wrong", "zh-TW": "遇到問題時"},
     "できたファイルが再生できない": {

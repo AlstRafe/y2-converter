@@ -125,6 +125,12 @@
     if (choice.height) pick("height", choice.height);
   }
 
+  /** 住所の level=1・fade=1・join=1 は、その印を付けて開く（全サイトの検索の答え。find.py）。 */
+  function marked() {
+    const asked = new URLSearchParams(location.search);
+    for (const name of ["level", "fade", "join"]) if (asked.get(name)) choose.elements[name].checked = true;
+  }
+
   function pick(name, value) {
     const found = choose.querySelector(`input[name=${name}][value="${CSS.escape(value)}"]`);
     if (found && !found.disabled) found.checked = true;
@@ -247,11 +253,16 @@
     document.title = part === undefined ? page_name : `${Math.floor(part * 100)}% · ${page_name}`;
   }
 
-  /** 使いみちが変わった: 着信は 29 秒と音量・フェード、声は音量をそろえる、をはじめの選択にする。 */
+  let chosen = "";
+  /** 使いみちが変わったか、開いているものが変わった: 着信は 29 秒と音量・フェード、声は音量をそろえる、をはじめの
+      選択にする。使いみちが同じ間は、人が付け外しした印のまま（次のファイルを開いても消さない）。 */
   function changed() {
     const name = use();
-    choose.elements.level.checked = name === "ring" || name === "voice";
-    choose.elements.fade.checked = name === "ring";
+    if (name !== chosen) {
+      choose.elements.level.checked = name === "ring" || name === "voice";
+      choose.elements.fade.checked = name === "ring";
+    }
+    chosen = name;
     const item = current();
     if (item) {
       if (name === "ring" && item.range[1] - item.range[0] > RING) {
@@ -1209,6 +1220,7 @@
   tape.load(0);
   label();
   changed();
+  marked();
   made();
   if (guide && side === "link") choose.hidden = true;
   // サイト一覧のカードの欄などから ?url= で来たとき

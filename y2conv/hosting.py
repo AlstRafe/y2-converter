@@ -11,8 +11,9 @@ VM では別のプロセス（Home Page の deploy/systemd/homepage-y2.service�
 from __future__ import annotations
 
 import os
+from functools import partial
 
-from y2conv import NAME, ROOT, deployed_version, i18n
+from y2conv import NAME, ROOT, deployed_version, find, i18n
 from y2conv.web import create_app
 
 #: クローラーに触らせないマウント下のパス（API は YouTube を呼ぶ）。
@@ -46,6 +47,7 @@ def site(mount: str = "/y2", host: dict | None = None) -> dict:
         "name": NAME,
         "subtitle": "動画と音声を MP3・WAV・MP4 に",
         "preview": preview,
+        "find": partial(find.find, mode=mode),  # 全サイトの検索（Home Page）への答え
         "disallow": DISALLOW,
         "version": deployed_version,
     }
