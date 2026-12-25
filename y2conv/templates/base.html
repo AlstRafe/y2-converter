@@ -22,6 +22,7 @@
 <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 <link rel="manifest" href="{{ url_for('manifest') }}">
+<link rel="preload" href="{{ url_for('static', filename='fonts/dela-gothic-one-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ asset('css/site.css') }}">
 {% block head %}{% endblock %}
 </head>

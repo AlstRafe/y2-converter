@@ -591,7 +591,8 @@ def create_app(
             response.headers.setdefault(name, value)
         if response.mimetype == "text/html" and response.status_code != 304:
             response.set_data(phrases.mark_page(response.get_data(as_text=True), g.get("lang", i18n.DEFAULT)))
-        if request.endpoint == "static" and request.args.get("v"):
+        # 書体は CSS が版なしで書くので、名前だけで 1 年残す（中身を変えたら名前も変える。tests/ が中身の指紋を見る）
+        if request.endpoint == "static" and (request.args.get("v") or request.path.endswith(".woff2")):
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return _gzip(response, zipped, zipped_lock)
 

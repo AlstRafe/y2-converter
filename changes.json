@@ -2,6 +2,24 @@
   "changes": [
     {
       "day": "2026-12-25",
+      "kind": "fix",
+      "pr": [18],
+      "ja": "ページを開いた直後に、選んでいない使いみちの欄が一瞬だけ全部出て、下の行が動いていました。はじめから、選んでいるものだけが出ます。",
+      "ko": "페이지를 연 직후 고르지 않은 용도의 칸이 잠깐 모두 나왔다가 사라지면서 아래 줄이 움직였습니다. 이제 처음부터 고른 것만 나옵니다.",
+      "en-GB": "Just after the page opened, the options of every use showed for a moment and the rows below them moved. Now only those of the chosen use are there from the start.",
+      "zh-TW": "剛開啟頁面時，所有用途的選項會短暫全部出現，讓下面的列跟著移動。現在一開始就只會顯示所選用途的選項。"
+    },
+    {
+      "day": "2026-12-25",
+      "kind": "better",
+      "pr": [18],
+      "ja": "大きな題名が、ページを開くたびに一瞬だけ別の書体で出てから変わっていました。はじめから同じ書体で出るようにしました。",
+      "ko": "큰 제목이 페이지를 열 때마다 잠깐 다른 글꼴로 나왔다가 바뀌었습니다. 이제 처음부터 같은 글꼴로 나옵니다.",
+      "en-GB": "The large title used to show in another typeface for a moment on each page before changing. It now comes up in its own from the start.",
+      "zh-TW": "每次開啟頁面時，大標題會先以別的字型短暫出現，然後才換過來。現在一開始就會以同一種字型顯示。"
+    },
+    {
+      "day": "2026-12-25",
       "kind": "new",
       "pr": [17],
       "ja": "どのサイトの虫眼鏡（全サイト検索）でも、「着信音」「カット」「音量」「圧縮」「つなげる」のような言葉から、その形式や印を選んだ状態でこのページを開けるようにしました。",

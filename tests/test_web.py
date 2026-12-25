@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import re
 import shutil
@@ -142,6 +143,29 @@ class Web(unittest.TestCase):
         self.assertIn("immutable", style.headers["Cache-Control"])
         style.close()
 
+    def test_the_font_is_kept_a_year_under_the_address_the_styles_give(self):
+        early = re.findall(
+            r'<link rel="preload" href="([^"]+)" as="font" type="font/woff2" crossorigin>',
+            self.client.get("/").get_data(as_text=True),
+        )
+        with self.client.get("/static/css/site.css") as styles:
+            named = re.findall(r'url\("\.\./(fonts/[^"]+\.woff2)"\)', styles.get_data(as_text=True))
+        self.assertEqual(early, [f"/static/{name}" for name in named])  # アドレスが CSS と違うと 2 回読む
+        with self.client.get(early[0]) as font:
+            self.assertIn("immutable", font.headers["Cache-Control"])
+            # ブラウザは 1 年聞き直さない: 書体の中身を変えたら、名前も変える
+            self.assertEqual(hashlib.sha256(font.get_data()).hexdigest()[:12], "00ffa61fea9e")
+
+    def test_only_the_chosen_uses_options_show_before_the_script_runs(self):
+        for side in ("file", "link"):
+            html = self.client.get(f"/?side={side}").get_data(as_text=True)
+            rows = re.findall(r'<div class="use" data-sides="([^"]*)"( hidden)?>', html)
+            self.assertEqual(len(rows), 8)
+            for sides, hidden in rows:
+                self.assertEqual(bool(hidden), side not in sides, (side, sides))
+            options = re.findall(r'<div class="option" data-use="(\w+)"[^>]*?( hidden)?>', html)
+            self.assertEqual([name for name, hidden in options if not hidden], ["mp3"])
+
     def test_lang_query_sets_the_cookie(self):
         answer = self.client.get("/?lang=ko&url=x")
         self.assertEqual(answer.status_code, 303)
@@ -266,7 +290,9 @@ class Web(unittest.TestCase):
     def test_what_only_the_browser_converter_does(self):
         """上限の MB に収める動画と WAV は手元のファイルだけ（リンクの変換には無い）。上限は 1 つ選んである。"""
         form = self.client.get("/").get_data(as_text=True)
-        uses = re.findall(r'class="use" data-sides="([\w ]+)"><input type="radio" name="use" value="(\w+)"', form)
+        uses = re.findall(
+            r'class="use" data-sides="([\w ]+)"(?: hidden)?><input type="radio" name="use" value="(\w+)"', form
+        )
         self.assertEqual({use for sides, use in uses if sides == "file"}, {"wav", "send"})
         limits = re.findall(r'name="limit" value="(\d+)"( checked)?', form)
         self.assertEqual(limits, [("10", ""), ("20", " checked"), ("25", ""), ("50", "")])
