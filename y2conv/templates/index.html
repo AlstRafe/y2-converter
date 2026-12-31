@@ -18,7 +18,7 @@
 </div>
 <div class="side" id="side-file" role="tabpanel" aria-labelledby="tab-file"{% if first_side != "file" %} hidden{% endif %}>
 <label class="drop" id="drop"><input type="file" id="file" multiple accept="audio/*,video/*,.mkv,.m4a,.flac,.opus,.ts,.mts"><b>{{ phrased(t('動画か音声のファイルを選ぶ')) }}</b><span class="mouse">{{ t('ここに置いても、Ctrl+V で貼っても読み込みます（いくつでも）') }}</span><span class="touch">{{ t('いくつでも選べます') }}</span></label>
-<p class="private">{{ t('変換はこのブラウザの中で行い、ファイルはどこへも送りません。') }} <button type="button" class="more" id="sample">{{ t('見本の音で試す') }}</button></p>
+<p class="private">{{ t('変換はこの端末の中で行い、ファイルはどこへも送りません。') }} <button type="button" class="more" id="sample">{{ t('見本の音で試す') }}</button></p>
 <ul class="files" id="files" aria-label="{{ t('選んだファイル') }}" hidden></ul>
 </div>
 <div class="side" id="side-link" role="tabpanel" aria-labelledby="tab-link"{% if first_side != "link" %} hidden{% endif %}>
@@ -175,7 +175,7 @@
 <dl class="faq">
 <div id="help-play"><dt>{{ t('できたファイルが再生できない') }}</dt><dd>{{ t('音声は MP3、動画は TV で作り直してください。いちばん多くの機器で開けます。') }}</dd></div>
 <div id="help-quiet"><dt>{{ t('音が小さい') }}</dt><dd>{{ t('「音量をそろえる」を付けると、音楽配信と同じくらいの大きさ（-14 LUFS）にします。歪まないところまでしか上げません。') }}</dd></div>
-<div id="help-read"><dt>{{ t('ファイルを読めないと言われる') }}</dt><dd>{{ t('読めるのは MP4・MOV・MKV・WebM・TS・MP3・M4A・WAV・FLAC・OGG です。音声の種類によってはブラウザが読めないことがあり、Chrome か Edge がいちばん広く読めます。') }}</dd></div>
+<div id="help-read"><dt>{{ t('ファイルを読めないと言われる') }}</dt><dd>{{ t('読めるのは MP4・MOV・MKV・WebM・TS・MP3・M4A・WAV・FLAC・OGG です。') }}{% if mode != "pc" %} {{ t('音声の種類によってはブラウザが読めないことがあり、Chrome か Edge がいちばん広く読めます。') }}{% endif %}</dd></div>
 <div id="help-start"><dt>{{ t('MP4 の始まりが数秒ずれる') }}</dt><dd>{{ t('作り直さずに切るので、プレーヤーによっては、いちばん近い切れ目から始まります。ぴったり切りたいときは TV を選んでください。') }}</dd></div>
 </dl>
 </div>
