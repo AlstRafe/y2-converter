@@ -266,10 +266,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "Pick as many as you like",
         "zh-TW": "可以選多個",
     },
-    "変換はこのブラウザの中で行い、ファイルはどこへも送りません。": {
-        "ko": "변환은 이 브라우저 안에서 하며 파일은 어디로도 보내지 않습니다.",
-        "en-GB": "Everything happens in this browser. Your files are not sent anywhere.",
-        "zh-TW": "轉換全在這個瀏覽器裡進行，檔案不會傳送到任何地方。",
+    "変換はこの端末の中で行い、ファイルはどこへも送りません。": {
+        "ko": "변환은 이 기기 안에서 하며 파일은 어디로도 보내지 않습니다.",
+        "en-GB": "Everything happens on this device. Your files are not sent anywhere.",
+        "zh-TW": "轉換全在這台裝置上進行，檔案不會傳送到任何地方。",
     },
     "見本の音で試す": {"ko": "샘플 소리로 해 보기", "en-GB": "Try it with a sample", "zh-TW": "用範例聲音試試"},
     "見本の音": {"ko": "샘플 소리", "en-GB": "Sample", "zh-TW": "範例聲音"},
@@ -605,10 +605,15 @@ TEXTS: dict[str, dict[str, str]] = {
         "en-GB": "It says the file can't be read",
         "zh-TW": "顯示無法讀取檔案",
     },
-    "読めるのは MP4・MOV・MKV・WebM・TS・MP3・M4A・WAV・FLAC・OGG です。音声の種類によってはブラウザが読めないことがあり、Chrome か Edge がいちばん広く読めます。": {
-        "ko": "읽을 수 있는 것은 MP4·MOV·MKV·WebM·TS·MP3·M4A·WAV·FLAC·OGG입니다. 음성 종류에 따라 브라우저가 읽지 못할 때가 있으며, Chrome이나 Edge가 가장 폭넓게 읽습니다.",
-        "en-GB": "It reads MP4, MOV, MKV, WebM, TS, MP3, M4A, WAV, FLAC and OGG. Some kinds of audio are beyond a browser; Chrome and Edge read the most.",
-        "zh-TW": "可讀取 MP4、MOV、MKV、WebM、TS、MP3、M4A、WAV、FLAC、OGG。部分音訊類型瀏覽器可能無法讀取，Chrome 與 Edge 支援最廣。",
+    "読めるのは MP4・MOV・MKV・WebM・TS・MP3・M4A・WAV・FLAC・OGG です。": {
+        "ko": "읽을 수 있는 것은 MP4·MOV·MKV·WebM·TS·MP3·M4A·WAV·FLAC·OGG입니다.",
+        "en-GB": "It reads MP4, MOV, MKV, WebM, TS, MP3, M4A, WAV, FLAC and OGG.",
+        "zh-TW": "可讀取 MP4、MOV、MKV、WebM、TS、MP3、M4A、WAV、FLAC、OGG。",
+    },
+    "音声の種類によってはブラウザが読めないことがあり、Chrome か Edge がいちばん広く読めます。": {
+        "ko": "음성 종류에 따라 브라우저가 읽지 못할 때가 있으며, Chrome이나 Edge가 가장 폭넓게 읽습니다.",
+        "en-GB": "Some kinds of audio are beyond a browser; Chrome and Edge read the most.",
+        "zh-TW": "部分音訊類型瀏覽器可能無法讀取，Chrome 與 Edge 支援最廣。",
     },
     "MP4 の始まりが数秒ずれる": {
         "ko": "MP4의 시작이 몇 초 어긋남",

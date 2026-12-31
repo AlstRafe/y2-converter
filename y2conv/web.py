@@ -192,7 +192,8 @@ def create_app(
     @app.get("/")
     def top():
         lang = g.lang
-        lines = changes.read(ROOT)[:RECENT]
+        # アプリだけの変更は、アプリの中で（全部はリリースノートのページに）
+        lines = [line for line in changes.read(ROOT) if mode == "pc" or not line["app"]][:RECENT]
         words = {key: say(lang, key) for key in ERRORS}
         words.update(
             {
