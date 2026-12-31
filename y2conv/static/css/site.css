@@ -529,6 +529,11 @@ h2 {
 .foot-links a:hover {
   text-decoration: underline;
 }
+/* ほかのサイトへ行くリンク（新しいタブ）の印。読み上げない */
+.outlink::after {
+  content: "\00a0↗";
+  content: "\00a0↗" / "";
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {

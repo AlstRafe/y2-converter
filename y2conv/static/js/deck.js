@@ -26,7 +26,7 @@
   let link = null; // 読み込んだ YouTube の動画
   const files = []; // 選んだファイル（順）
   let picked = 0;
-  let round = 0; // リンクの変換を追う回（別の動画にしたら前の回は捨てる）
+  let running = null; // 進み具合を追っているリンクの変換（サーバーの仕事の ID）
   let busy = null; // 動いているファイルの変換（やめるため）
   let shape = 0; // 音の形を読む回
 
@@ -217,7 +217,11 @@
     const button = $("convert");
     // 開いているファイルが読めなくても、ほかに読めたものがあれば変換できる
     button.disabled =
-      !!busy || !ready || !!item?.blocked || (use() === "send" && ready === 1 && !plan(able("send")[0]));
+      !!busy ||
+      !ready ||
+      !!item?.blocked ||
+      (side === "link" && !!item?.sent) ||
+      (use() === "send" && ready === 1 && !plan(able("send")[0]));
     button.textContent = joining()
       ? say("convert_joined", { n: ready })
       : side === "file" && ready > 1
@@ -234,15 +238,16 @@
   const seen = new Set();
   function docked() {
     const button = $("convert");
-    dock.hidden = !!seen.size || (button.disabled && !busy);
+    const on = !!busy || !!running;
+    dock.hidden = !!seen.size || (button.disabled && !on);
     if (dock.hidden) return;
     const row = choose.querySelector(`.use:has(input[value="${use()}"])`);
     const code = Object.assign(row.querySelector(".code").cloneNode(true), { id: "" });
     const much = document.createElement("span");
     much.textContent = joining() ? "" : row.querySelector(".much").textContent;
     $("dock-use").replaceChildren(code, much);
-    $("dock-use").hidden = $("dock-go").hidden = !!busy;
-    $("dock-state").hidden = $("dock-stop").hidden = !busy;
+    $("dock-use").hidden = $("dock-go").hidden = on;
+    $("dock-state").hidden = $("dock-stop").hidden = !on;
     $("dock-go").textContent = button.textContent;
   }
   const eye = new IntersectionObserver((entries) => {
@@ -728,6 +733,8 @@
     listFiles();
     sync();
     if (!ended) $("out-list").querySelector("a").focus();
+    if (running) $("job").hidden = $("stop").hidden = $("bar").hidden = false;
+    else next();
   }
 
   /** できるファイルの名前: 曲名（Windows で使えない文字は除く）と、着信なら秒数。 */
@@ -801,7 +808,9 @@
     for (const item of results) item.saved = true;
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   });
-  for (const id of ["stop", "dock-stop"]) $(id).addEventListener("click", () => busy?.stop());
+  for (const id of ["stop", "dock-stop"])
+    $(id).addEventListener("click", () => (busy ? busy.stop() : running && stopLinks()));
+  $("stop-all")?.addEventListener("click", () => stopLinks(true));
   // 変換中か、できたものを保存していないまま閉じようとしたら、ブラウザーに確かめてもらう
   window.addEventListener("beforeunload", (event) => {
     if (busy || results.some((item) => !item.saved)) event.preventDefault();
@@ -818,11 +827,10 @@
       return $("url").focus();
     }
     if (loading) return;
-    round++;
     link = null;
     loading = true;
     $("load").setAttribute("aria-busy", "true");
-    jobOver();
+    if (!running) jobOver(); // 前にできたものの知らせを片づける
     tape.load(0);
     label();
     sync();
@@ -939,78 +947,132 @@
     // 直したときだけ送る（直していなければ、アプリの設定どおりに題から分ける）
     if (link.title.trim() && link.title !== link.info.title) body.title = link.title.trim();
     if (link.artist.trim() && link.artist !== (link.info.uploader || "")) body.artist = link.artist.trim();
-    $("convert").disabled = true;
+    const sent = link;
+    sent.sent = true; // 終わるまで、同じ動画の「変換する」は押せない（別の動画は順番待ちに入れられる）
+    sync();
     show("");
     post(tool.dataset.convert, body)
       .then((made) => {
-        $("job").hidden = false;
-        $("bar").hidden = false;
-        $("ready").hidden = true;
-        $("bar").removeAttribute("value");
-        $("job-state").textContent = say("queued");
+        if (running) return; // 前の変換を追っている。終わったら次へ（next）
+        pursue(made.id);
         $("job").scrollIntoView({ block: "nearest" }); // 画面の下のボタンから始めたとき
-        watch(made.id, ++round, 0);
       })
       .catch((error) => {
+        sent.sent = false;
         fail(error);
         sync();
       });
   }
 
-  function jobOver() {
-    $("job").hidden = true;
-    if ($("ready")) $("ready").hidden = true;
-    tape.turn(false);
+  // --- 動いている変換（リンク） ----------------------------------------------------
+  // 変換はサーバー（PC アプリ）で続く。別の動画を読み込んでも、ほかのサイトへ移って戻っても、進み具合と「やめる」を出す。
+
+  function pursue(id) {
+    running = id;
+    $("job").hidden = $("stop").hidden = $("bar").hidden = false;
+    $("ready").hidden = true;
+    moved(say("queued"), 0);
+    $("bar").removeAttribute("value");
+    docked();
+    watch(id, 0);
   }
 
-  function watch(id, mine, count) {
-    if (mine !== round) return; // 別の動画にした
+  function jobOver() {
+    running = null;
+    if (link) link.sent = false;
+    $("job").hidden = $("stop").hidden = $("stop-all").hidden = $("ready").hidden = true;
+    moved("");
+    tape.turn(false);
+    sync();
+  }
+
+  /** ほかに待っている・動いている変換があれば、それを追う。 */
+  function next() {
+    if (guide || running || busy) return;
+    fetch(tool.dataset.jobs, { cache: "no-store" })
+      .then(answer)
+      .then(({ jobs }) => {
+        if (jobs.length && !running && !busy) pursue(jobs[0].id);
+      })
+      .catch(() => {}); // 出さないだけ
+  }
+
+  function watch(id, count) {
+    if (running !== id) return;
     fetch(tool.dataset.jobs + encodeURIComponent(id), { cache: "no-store" })
       .then(answer)
       .then((s) => {
-        if (mine !== round) return;
+        if (running !== id) return;
         if (s.status === "done") return finish(id, s);
         if (s.status === "error") {
           jobOver();
-          sync();
-          return show(s.message || say(s.error), "error");
+          show(s.message || say(s.error), s.error === "stopped" ? "" : "error");
+          return next();
         }
         progress(s);
-        setTimeout(watch, count < 30 ? 1000 : 2000, id, mine, count + 1);
+        setTimeout(watch, count < 30 ? 1000 : 2000, id, count + 1);
       })
       .catch((error) => {
-        if (mine !== round) return;
+        if (running !== id) return;
         if (error?.error === "gone") {
           jobOver();
-          sync();
-          return fail(error);
+          fail(error);
+          return next();
         }
-        setTimeout(watch, 3000, id, mine, count + 1); // 再起動中など: 少し待ってもう一度
+        setTimeout(watch, 3000, id, count + 1); // 再起動中など: 少し待ってもう一度
       });
   }
 
   function progress(s) {
-    const bar = $("bar");
+    if (busy) return; // 手元のファイルの変換が、同じ場所に出ている
     const percent = s.percent != null ? ` ${Math.floor(s.percent)}%` : "";
-    const moving = s.status === "preparing" || s.status === "downloading";
+    const known = (s.status === "preparing" || s.status === "downloading") && s.percent != null;
     let text;
     if (s.status === "queued")
       text = s.paused ? say("paused") : s.ahead ? say("queued_n", { n: s.ahead }) : say("queued");
     else if (s.status === "converting") text = say("converting");
     else text = say(s.status) + percent;
-    if (moving && s.percent != null) bar.value = s.percent;
-    else bar.removeAttribute("value");
     if (s.status === "downloading" && s.eta) text += " · " + say("left", { time: clock(s.eta) });
+    if (s.title && s.title !== link?.info.title)
+      text = `${s.title.length > 32 ? s.title.slice(0, 30) + "…" : s.title} · ${text}`;
+    if (s.waiting) text += " · " + say("waiting", { n: s.waiting });
+    $("stop-all").hidden = !s.waiting;
+    moved(text, known ? s.percent / 100 : 0);
+    if (!known) $("bar").removeAttribute("value");
     tape.turn(s.status !== "queued", (s.percent || 0) / 100);
-    $("job-state").textContent = text;
+  }
+
+  /** やめる（``all``: 待っているものも）。 */
+  function stopLinks(all) {
+    const stop = (id) => post(`${tool.dataset.jobs}${encodeURIComponent(id)}/stop`, {}).catch(() => {}); // もう終わっていた
+    const jobs = all
+      ? fetch(tool.dataset.jobs, { cache: "no-store" })
+          .then(answer)
+          .then((now) => now.jobs.map((job) => job.id).reverse()) // 待っているものから: 次が始まらないように
+      : Promise.resolve([running]);
+    return jobs
+      .then((ids) => Promise.all(ids.map(stop)))
+      .then(() => {
+        if (!running) return;
+        jobOver();
+        show(say("stopped"));
+        next();
+      })
+      .catch(fail);
   }
 
   function finish(id, s) {
-    $("bar").value = 100;
-    tape.turn(false, 1);
+    running = null;
+    if (link) link.sent = false;
     noted(use());
+    if (busy) return pc && window.Y2.finished?.(id, s, true);
+    moved("");
+    $("bar").value = 100;
+    $("stop").hidden = $("stop-all").hidden = true;
+    tape.turn(false, 1);
     $("ready").hidden = false;
     sync();
+    next();
     if (pc) return window.Y2.finished?.(id, s);
     $("job-state").textContent = say("done") + (s.filename ? " · " + s.filename : "");
     const download = $("download");
@@ -1222,7 +1284,7 @@
     else convertLink();
   });
 
-  window.Y2 = { say, show, size, post, answer, words, $, tool };
+  window.Y2 = { say, show, size, post, answer, words, $, tool, stopLinks };
   remember();
   tape.load(0);
   label();
@@ -1231,4 +1293,5 @@
   made();
   // サイト一覧のカードの欄などから ?url= で来たとき
   if (side === "link" && $("url").value.trim()) readLink();
+  next(); // ほかのサイトへ移って戻ったとき: 動いている変換の続き
 })();

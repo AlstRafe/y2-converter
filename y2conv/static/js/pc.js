@@ -8,11 +8,12 @@
   var lastMade = null; // いま完成したファイルの ID
 
   // PC アプリ: 保存先に移ったファイル。「開く」「フォルダーで表示」
-  Y2.finished = function (id, s) {
+  Y2.finished = function (id, s, quiet) {
+    if (quiet) return made(); // 手元のファイルの変換中: 一覧に足すだけ
     $("job-state").textContent = say("saved") + (s.filename ? " · " + s.filename : "");
     $("expires").textContent = s.size ? size(s.size) : "";
     lastMade = id;
-    $("open-file").focus();
+    if (!document.activeElement || document.activeElement === document.body) $("open-file").focus();
     made();
   };
 
@@ -104,6 +105,7 @@
         }).length,
         n: rows.length,
       });
+      $("batch-stop").hidden = !open.length;
       if (!open.length) {
         made();
         return;
@@ -134,6 +136,9 @@
         );
       });
     }
+    $("batch-stop").addEventListener("click", function () {
+      Y2.stopLinks(true);
+    });
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       var kind = form.querySelector("input[name=batch-format]:checked").value;

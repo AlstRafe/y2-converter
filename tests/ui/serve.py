@@ -43,7 +43,9 @@ def fetch(url: str) -> core.VideoInfo:
 def convert(url, kind, folder, progress=None, **options):
     for percent in (10.0, 45.0, 80.0, 100.0):
         progress({"stage": "download", "percent": percent, "speed": 1e6, "eta": 2})
-        time.sleep(0.3)
+        for _ in range(40 if "slowslowslo" in url else 1):  # 途中でやめる・離れて戻るための、遅い動画
+            time.sleep(0.3)
+            progress({"stage": "download", "percent": percent, "speed": 1e6, "eta": 2})
     progress({"stage": "convert"})
     time.sleep(0.3)
     folder.mkdir(parents=True, exist_ok=True)
