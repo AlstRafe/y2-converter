@@ -74,6 +74,7 @@ YouTube の仕様が変わって動かなくなったら `pip install -U "yt-dlp
 [Home Page](https://github.com/AlstRafe/home-page) の `sites.toml` に `/y2` として載る。YouTube は VM（データセンター）からの取得を bot として断るので、公開のサイトは YouTube を変換せず（手元のファイルはブラウザの中で変換する）、PC アプリ「Hangar」（Home Page の `homepage/desktop.py`）へ案内する（`hosting.py`、mode `guide`）。変換は Hangar の中（mode `pc`）か、自分で動かす `python -m y2conv web`（mode `server`）で、どちらも使うのは持ち主だけなので上限は無い。
 
 - 変換は 1 度に 1 件、残りは順番待ち。できたファイルは 30 分で消す。動画の情報は 10 分覚える
+- 変換はページを離れても続き、戻ると続きから出る（`GET /api/jobs/` が動いているものを答える）。「やめる」は `POST /api/jobs/<id>/stop`（取得も ffmpeg もすぐ終わる）
 - Hangar は初めての変換で ffmpeg と deno を取ってくる（`y2conv/tools.py`、リリースの SHA-256 と照らす）
 
 | 環境変数          | 既定値            | 内容                                                          |

@@ -244,6 +244,33 @@ class Web(unittest.TestCase):
         answer = self.post("/api/info", {"url": "x"})
         self.assertEqual(answer.get_json()["message"], TEXTS[ERRORS["bad_url"]]["en-GB"])
 
+    def test_a_running_conversion_is_found_again_and_stopped(self):
+        import threading
+
+        going = threading.Event()
+
+        def endless(url, kind, folder, progress=None, **options):
+            while True:
+                progress({"stage": "download", "percent": 40.0})
+                going.set()
+
+        self.app.extensions["y2conv.jobs"]._convert = endless
+        job = self.post("/api/convert", {"url": URL, "format": "mp3"}).get_json()["id"]
+        self.post("/api/convert", {"url": URL, "format": "mp3"})
+        self.assertTrue(going.wait(5))
+        now = self.client.get("/api/jobs/").get_json()["jobs"]
+        self.assertEqual([item["status"] for item in now], ["downloading", "queued"])
+        self.assertEqual(self.client.get(f"/api/jobs/{job}").get_json()["waiting"], 1)
+        self.assertEqual(
+            self.client.post(f"/api/jobs/{job}/stop").status_code, 415
+        )  # JSON only: never another site's form
+        for item in reversed(now):
+            self.assertEqual(self.post(f"/api/jobs/{item['id']}/stop", {}).status_code, 200)
+        self.assertEqual(self.client.get("/api/jobs/").get_json()["jobs"], [])
+        state = self.wait(job)
+        self.assertEqual((state["error"], state["message"]), ("stopped", "やめました"))
+        self.assertEqual(self.post(f"/api/jobs/{job}/stop", {}).status_code, 404)
+
     def test_full_flow(self):
         self.post("/api/info", {"url": URL})
         made = self.post("/api/convert", {"url": URL, "format": "mp4"})
@@ -430,6 +457,20 @@ class Modes(unittest.TestCase):
             self.assertEqual((answer.status_code, answer.get_json()["error"]), (403, "app_only"))
         self.assertEqual(client.get("/api/jobs/" + "a" * 32).status_code, 403)
         self.assertEqual(client.get("/api/health").status_code, 200)
+
+    def test_a_link_to_another_site_never_replaces_the_page(self):
+        """GitHub in place of the page left a visitor (and the PC app's window) with no way back: always a new tab."""
+        import re
+
+        seen = 0
+        for mode in ("guide", "pc", "server"):
+            client = self.make(mode)
+            for path in ("/", "/changes", "/survey", "/nope"):
+                page = client.get(path, headers={"Accept": "text/html"}).get_data(as_text=True)
+                for link in re.findall(r'<a [^>]*href="https?://[^>]*>', page):
+                    seen += 1
+                    self.assertIn('target="_blank"', link, f"{mode} {path}")
+        self.assertGreater(seen, 10)
 
     def test_the_pc_app_converts_without_the_server_notes(self):
         page = self.make("pc").get("/").get_data(as_text=True)

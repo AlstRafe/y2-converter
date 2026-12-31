@@ -81,6 +81,8 @@ class Job:
     paused: bool = False
     #: どこから来たか（"watch": 再生リストの見回り）
     source: str = ""
+    #: 「やめる」と言われた（error は "stopped"。知らせも一覧にも出さない）
+    stopping: bool = False
 
     @property
     def active(self) -> bool:
@@ -220,6 +222,23 @@ class Jobs:
                     count += 1
             return count
 
+    def active(self) -> list[Job]:
+        """待っている・動いている仕事（始める順）: ページを開き直しても、続きが見えてやめられるように。"""
+        with self._lock:
+            found = [self._jobs.get(key) for key in self._order]
+        return [job for job in found if job is not None and job.active and not job.stopping]
+
+    def stop(self, job_id: str) -> bool:
+        """やめる。待っている仕事はすぐ、動いている仕事は次の知らせ（1 秒ほど）か、動いている ffmpeg を止めて終わる。"""
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is None or not job.active:
+                return False
+            job.stopping = True
+            if job.status == "queued":
+                job.status, job.error, job.finished = "error", "stopped", time.time()
+        return True
+
     def load(self) -> dict:
         """今の混み具合（ページの「待ち」の表示用）。"""
         with self._lock:
@@ -230,7 +249,12 @@ class Jobs:
         }
 
     def _run(self, job: Job, options: dict) -> None:
+        def going() -> None:
+            if job.stopping:
+                raise core.ConvertError("stopped")
+
         def progress(d: dict) -> None:
+            going()
             if d["stage"] == "download":
                 job.status = "downloading"
                 job.percent = d.get("percent")
@@ -240,18 +264,24 @@ class Jobs:
                 job.status = "converting"
 
         def preparing(part: float) -> None:
+            going()
             job.percent = round(part * 100, 1)
 
         prefs = self.prefs()
-        while self.busy is not None and prefs["game_wait"] and self._busy():
+        while not job.stopping and self.busy is not None and prefs["game_wait"] and self._busy():
             job.paused = True  # 試合が終わったら始める（ゲームの CPU・回線・ディスクを取らない）
             self._sleep(BUSY_LOOK)
             prefs = self.prefs()
         job.paused = False
+        with self._lock:
+            if not job.active:  # 待っている間にやめた
+                return
+            job.status = "downloading"
         if self.keep is not None:
             options.setdefault("embed_thumbnail", prefs["thumbnail"])
             options.setdefault("square_cover", prefs["square_cover"])
             options.setdefault("split_artist", prefs["split_artist"])
+        core.STOP.asked = lambda: job.stopping
         try:
             if tools.missing():  # PC アプリの初回: ffmpeg（と deno）を取ってくる
                 job.status = "preparing"
@@ -265,6 +295,7 @@ class Jobs:
                 progress=progress,
                 **options,
             )
+            going()
             if self.keep is not None:
                 job.file = self._put_away(job)
             job.percent = 100.0
@@ -282,8 +313,12 @@ class Jobs:
             log.exception("y2conv: 変換に失敗")
             job.status, job.error = "error", "other"
         finally:
+            core.STOP.asked = None
             job.finished = time.time()
-            if self.on_done is not None:
+            if job.stopping and job.status == "error":
+                job.error, job.file = "stopped", None
+                shutil.rmtree(self.work / job.id, ignore_errors=True)
+            elif self.on_done is not None:
                 try:
                     self.on_done(job)
                 except Exception:  # 知らせられなくても変換は終わっている

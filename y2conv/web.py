@@ -210,7 +210,6 @@ def create_app(
                     "took": "{n} 秒で変換",
                     "save": "保存",
                     "share": "共有",
-                    "stopped": "やめました",
                     "sample_name": "見本の音",
                     "no_sound": "音声なし",
                     "no_picture": "映像なし",
@@ -228,6 +227,7 @@ def create_app(
                     "hand_empty": "リンクの欄に貼ると、動画のリンクだけにして写せます。",
                     "queued": "順番待ち",
                     "queued_n": "順番待ち（前に {n} 件）",
+                    "waiting": "ほかに {n} 件が順番待ち",
                     "preparing": "初回の準備中（変換の道具を取ってきています）",
                     "downloading": "ダウンロード中",
                     "converting": "変換中",
@@ -396,13 +396,25 @@ def create_app(
             return failure(e.code, 422)
         return jsonify({"id": job.id}), 202
 
+    @app.get("/api/jobs/")
+    def jobs_now():
+        """待っている・動いている変換。ほかのサイトへ移って戻ったページが、続きを出す。"""
+        return jsonify({"jobs": [job.public(queue.ahead(job)) for job in queue.active()]})
+
+    @app.post("/api/jobs/<job_id>/stop")
+    def job_stop(job_id: str):
+        _body()
+        if not queue.stop(job_id):
+            return failure("gone", 404)
+        return jsonify({"stopped": True})
+
     @app.get("/api/jobs/<job_id>")
     def job_state(job_id: str):
         queue.cleanup()
         job = queue.get(job_id)
         if job is None:
             return failure("gone", 404)
-        state = job.public(queue.ahead(job))
+        state = job.public(queue.ahead(job)) | {"waiting": queue.load()["waiting"] - (job.status == "queued")}
         if job.error:
             state["message"] = say(g.lang, job.error)
         return jsonify(state)

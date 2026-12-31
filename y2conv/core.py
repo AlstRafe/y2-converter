@@ -17,6 +17,8 @@ import logging
 import os
 import re
 import shutil
+import subprocess
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -32,7 +34,44 @@ def _yt_dlp():
     PC アプリの起動を待たせない）。PyInstaller はこの import を見つけて同梱する。"""
     import yt_dlp
 
+    _stoppable(yt_dlp)
     return yt_dlp
+
+
+#: 今のスレッドの変換を「やめる」と言われたか（``STOP.asked``: 引数なしの関数。jobs.py が入れる）。
+STOP = threading.local()
+
+
+def _stoppable(yt_dlp) -> None:
+    """yt-dlp が動かす ffmpeg を、やめると言われたらすぐ止められるように（長い動画の作り直しは何分もかかり、
+    yt-dlp は終わるまで待つ）。ダウンロード中は進み具合の知らせ（progress_hooks）で止まる。"""
+    module = yt_dlp.postprocessor.ffmpeg
+    before = module.Popen
+    if getattr(before, "stoppable", False):
+        return
+
+    class Popen(before):
+        stoppable = True
+
+        @classmethod
+        def run(cls, *args, timeout=None, **kwargs):
+            asked = getattr(STOP, "asked", None)
+            if asked is None:
+                return before.run(*args, timeout=timeout, **kwargs)
+            with cls(*args, **kwargs) as process:
+                while True:
+                    try:
+                        out, err = process.communicate(timeout=0.3)
+                        break
+                    except subprocess.TimeoutExpired:
+                        if asked():
+                            process.kill()
+                            process.communicate()
+                            raise ConvertError("stopped") from None
+            nothing = "" if kwargs.get("text") else b""
+            return out or nothing, err or nothing, process.returncode
+
+    module.Popen = Popen
 
 
 MP3_BITRATES = (320, 256, 192, 128, 64)

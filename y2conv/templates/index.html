@@ -79,7 +79,8 @@
 <div class="job" id="job" hidden>
 <progress id="bar" max="100" aria-label="{{ t('変換の進み具合') }}"></progress>
 <p class="job-state" id="job-state" role="status" aria-live="polite"></p>
-{% if mode == "pc" %}<p class="ready" id="ready" hidden><button type="button" class="button" id="open-file">{{ t('開く') }}</button> <button type="button" class="more" id="show-file">{{ t('フォルダーで表示') }}</button> <span class="hint" id="expires"></span></p>
+{% if mode != "guide" %}<button type="button" class="more" id="stop-all" hidden>{{ t('待っているものもすべてやめる') }}</button>
+{% endif %}{% if mode == "pc" %}<p class="ready" id="ready" hidden><button type="button" class="button" id="open-file">{{ t('開く') }}</button> <button type="button" class="more" id="show-file">{{ t('フォルダーで表示') }}</button> <span class="hint" id="expires"></span></p>
 {% elif mode == "server" %}<p class="ready" id="ready" hidden><a class="button" id="download" href="#" download>{{ t('ダウンロード') }}</a> <span class="hint" id="expires"></span></p>
 {% endif %}</div>
 <div class="out" id="out" hidden><h2>{{ t('できたファイル') }}</h2><ul id="out-list"></ul><p class="hint">{{ t('ページを閉じると消えます。') }} <button type="button" class="more" id="save-all" hidden>{{ t('まとめて保存（ZIP）') }}</button></p></div>
@@ -89,7 +90,7 @@
 <h2>{{ t('YouTube の変換は PC アプリ「Hangar」で') }}</h2>
 <p>{{ t('YouTube は、データセンターにあるサーバーからの取得を断ります。そのため変換は、Windows の PC アプリ「Hangar」の中で、あなたの PC と回線で行います。') }}</p>
 <ol class="hand">
-<li><b>{{ t('Hangar を入れて開く') }}</b><span>{{ t('Windows 10 / 11、無料。変換の道具（ffmpeg と deno）は、最初の変換のときに自動で取ってきます。') }}</span><a class="button" href="{{ app_page }}">{{ t('PC アプリをダウンロード') }}</a></li>
+<li><b>{{ t('Hangar を入れて開く') }}</b><span>{{ t('Windows 10 / 11、無料。変換の道具（ffmpeg と deno）は、最初の変換のときに自動で取ってきます。') }}</span><a class="button" href="{{ app_page }}"{% if app_page.startswith("http") %} target="_blank" rel="noopener"{% endif %}>{{ t('PC アプリをダウンロード') }}</a></li>
 <li><b>{{ t('このリンクをコピーする') }}</b><span id="hand-link">{{ t('リンクの欄に貼ると、動画のリンクだけにして写せます。') }}</span><button type="button" class="button" id="copy" disabled>{{ t('リンクをコピー') }}</button></li>
 <li><b>{{ t('アプリの Y2 Converter に貼る') }}</b><span>{{ t('貼るとすぐ読み込み、4K や 8K の動画も、再生リストをまとめても変換できます。') }}</span></li>
 </ol>
@@ -111,7 +112,7 @@
 <label><input type="radio" name="batch-format" value="m4a"><span><b>M4A</b><small>{{ t('元の音声のまま') }}</small></span></label>
 <label><input type="radio" name="batch-format" value="mp4"><span><b>MP4</b><small>{{ t('最高画質') }}</small></span></label>
 </fieldset>
-<p class="go"><button type="submit" class="button">{{ t('まとめて変換') }}</button> <span class="hint" id="batch-note" role="status" aria-live="polite"></span></p>
+<p class="go"><button type="submit" class="button">{{ t('まとめて変換') }}</button> <button type="button" class="more" id="batch-stop" hidden>{{ t('すべてやめる') }}</button> <span class="hint" id="batch-note" role="status" aria-live="polite"></span></p>
 </form>
 <ol class="batch-list" id="batch-list" hidden></ol>
 </details>

@@ -61,6 +61,28 @@ async function link(page, where, pc) {
   await look(page, `${where} link`, "見本の動画");
 }
 
+/** A conversion goes on while the visitor is on another page: back here it shows again, and can be stopped. */
+async function away(page, where) {
+  await page.fill("#url", "https://www.youtube.com/watch?v=slowslowslo");
+  await page.click("#load button[type=submit]");
+  await page.waitForSelector("#convert:not([disabled])");
+  await page.click("#convert");
+  await page.waitForSelector("#stop:not([hidden])");
+  await page.waitForFunction(() => /10%/.test(document.getElementById("job-state").textContent));
+  await look(page, `${where} running`, "見本の動画");
+  await page.goto(base + "/changes");
+  await page.goto(base + "/");
+  await page.waitForFunction(() => /10%/.test(document.getElementById("job-state").textContent), null, {
+    timeout: 5000,
+  });
+  if (!(await page.locator("#stop").isVisible())) problems.push(`${where}: back on the page, nothing stops it`);
+  await page.click("#stop");
+  await page.waitForSelector("#job", { state: "hidden" });
+  if (!(await page.innerText("#state"))) problems.push(`${where}: not said that it was stopped`);
+  await page.waitForTimeout(1500);
+  if (await page.locator("#job").isVisible()) problems.push(`${where}: stopped, but it goes on`);
+}
+
 /** One's own file, converted in the browser: the sample sound, its silence cut off, as an MP3 of the right length. */
 async function file(page, where) {
   await page.goto(base + "/?side=file&use=mp3&level=1"); // as the search over all sites opens it (y2conv/find.py)
@@ -302,7 +324,10 @@ async function still(browser) {
       await page.goto(base + "/?side=link");
       const mode = await page.getAttribute("#tool", "data-mode");
       if (mode === "guide") await handOver(page, where);
-      else await link(page, where, mode === "pc");
+      else {
+        await link(page, where, mode === "pc");
+        await away(page, where);
+      }
       await file(page, where);
       await several(page, where);
       if (lang === LANGS[0] && scheme === "light") await film(page, where);

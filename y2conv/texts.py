@@ -389,6 +389,17 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "{n} 秒で変換": {"ko": "{n}초 만에 변환", "en-GB": "converted in {n} s", "zh-TW": "{n} 秒完成轉換"},
     "やめる": {"ko": "그만두기", "en-GB": "Stop", "zh-TW": "停止"},
+    "すべてやめる": {"ko": "모두 그만두기", "en-GB": "Stop all", "zh-TW": "全部停止"},
+    "待っているものもすべてやめる": {
+        "ko": "기다리는 것도 모두 그만두기",
+        "en-GB": "Stop the waiting ones too",
+        "zh-TW": "等待中的也全部停止",
+    },
+    "ほかに {n} 件が順番待ち": {
+        "ko": "그 밖에 {n}건 대기 중",
+        "en-GB": "{n} more waiting",
+        "zh-TW": "另有 {n} 件等待中",
+    },
     "やめました": {"ko": "그만두었습니다", "en-GB": "Stopped", "zh-TW": "已停止"},
     "変換の進み具合": {"ko": "변환 진행 상황", "en-GB": "Progress", "zh-TW": "轉換進度"},
     "できたファイル": {"ko": "완성된 파일", "en-GB": "Finished files", "zh-TW": "完成的檔案"},
@@ -736,7 +747,11 @@ TEXTS: dict[str, dict[str, str]] = {
     # --- 最近の変更・足もと ---
     "最近の変更": {"ko": "최근 변경", "en-GB": "Recent changes", "zh-TW": "最近的變更"},
     "リリースノート": {"ko": "릴리스 노트", "en-GB": "Release notes", "zh-TW": "版本資訊"},
-    "ソースコード": {"ko": "소스 코드", "en-GB": "Source code", "zh-TW": "原始碼"},
+    "ソースコード（GitHub）": {
+        "ko": "소스 코드(GitHub)",
+        "en-GB": "Source code (GitHub)",
+        "zh-TW": "原始碼（GitHub）",
+    },
     "YouTube は Google LLC の商標です。Y2 Converter は YouTube・Google とは関係がありません。": {
         "ko": "YouTube는 Google LLC의 상표입니다. Y2 Converter는 YouTube·Google과 관계가 없습니다.",
         "en-GB": "YouTube is a trademark of Google LLC. Y2 Converter is not affiliated with YouTube or Google.",
@@ -769,6 +784,7 @@ ERRORS = {
     "ffmpeg": "変換の道具（ffmpeg）が見つかりません。",
     "app_only": "変換は PC アプリ「Hangar」でできます。このサイトのサーバーは YouTube に断られるため変換しません。",
     "tools": "変換の道具（ffmpeg と deno）を取ってこられませんでした。ネットにつながっているか確かめて、もう一度試してください。",
+    "stopped": "やめました",
     "gone": "ファイルは消えました。もう一度変換してください。",
     "bad_option": "選んだ形式か画質が正しくありません。",
     "other": "変換できませんでした。別の画質を選ぶか、少ししてからもう一度試してください。",
